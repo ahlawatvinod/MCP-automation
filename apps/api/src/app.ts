@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
@@ -14,6 +15,7 @@ declare module "fastify" {
   interface FastifyInstance {
     deps: Deps;
     authenticate: ReturnType<typeof makeAuthenticate>;
+    internalSecret: string;
   }
   interface FastifyRequest {
     rawBody?: Buffer;
@@ -28,7 +30,7 @@ export interface BuildOptions {
 export async function buildApp({ deps, logger = false }: BuildOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: logger
-      ? { level: "info", redact: ["req.headers.authorization", "req.headers.cookie", "req.headers['x-hub-signature-256']"] }
+      ? { level: "info", redact: ["req.headers.authorization", "req.headers.cookie", "req.headers['x-hub-signature-256']", "req.body.secret", "req.body.password", "req.body.token"] }
       : false,
     bodyLimit: 2 * 1024 * 1024,
     trustProxy: true,
@@ -54,7 +56,16 @@ export async function buildApp({ deps, logger = false }: BuildOptions): Promise<
 
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cors, { origin: deps.config.CORS_ORIGINS.split(",").map((s) => s.trim()), credentials: false });
-  await app.register(rateLimit, { max: 300, timeWindow: "1 minute", allowList: (req) => req.url.startsWith("/webhooks/") });
+  // The workflow engine calls the API in-process; its requests carry a per-process secret
+  // that never leaves memory, so they skip the per-IP limit (the worker's queue concurrency
+  // bounds them). Webhooks are exempt because Meta retries and bursts by design.
+  const internalSecret = randomBytes(32).toString("hex");
+  app.decorate("internalSecret", internalSecret);
+  await app.register(rateLimit, {
+    max: 300,
+    timeWindow: "1 minute",
+    allowList: (req) => req.url.startsWith("/webhooks/") || safeEqual(req.headers["x-mikxx-internal"], internalSecret),
+  });
   await app.register(jwt, { secret: deps.config.JWT_SECRET, sign: { expiresIn: deps.config.JWT_TTL } });
 
   await app.register(swagger, {
@@ -64,7 +75,7 @@ export async function buildApp({ deps, logger = false }: BuildOptions): Promise<
         title: "Mikxx Universal MCP Automation Platform API",
         version: "0.1.0",
         description:
-          "Multi-tenant API for WhatsApp, Meta, Claude and n8n automation. Every brand-scoped route lives under /v1/brands/{brandId}. " +
+          "Multi-tenant API for WhatsApp, Meta, Claude and the built-in workflow engine. Every brand-scoped route lives under /v1/brands/{brandId}. " +
           "Actions that spend money, reach many people, publish, or change administration return 202 with an approval request instead of acting.",
       },
       servers: [{ url: deps.config.PUBLIC_BASE_URL }],
@@ -87,4 +98,9 @@ export async function buildApp({ deps, logger = false }: BuildOptions): Promise<
 
   for (const route of ROUTES) await app.register(route);
   return app;
+}
+
+function safeEqual(header: string | string[] | undefined, secret: string): boolean {
+  if (typeof header !== "string" || header.length !== secret.length) return false;
+  return timingSafeEqual(Buffer.from(header), Buffer.from(secret));
 }

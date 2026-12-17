@@ -24,7 +24,7 @@ const NewUser = z.object({ email: z.string().email(), name: z.string().min(1), p
 const Membership = z.object({ user_id: z.string().uuid(), role: z.enum(BRAND_ROLES) });
 const NewApiKey = z.object({
   name: z.string().min(1).max(80),
-  client_kind: z.enum(["mcp", "n8n", "service"]),
+  client_kind: z.enum(["mcp", "service"]),
   scopes: z.array(z.enum(MACHINE_GRANTABLE as [string, ...string[]])).min(1),
 });
 
@@ -59,7 +59,7 @@ export default async function brandRoutes(app: FastifyInstance): Promise<void> {
         [body.slug, body.name, body.website_url ?? null, body.timezone, body.default_locale],
       );
       // Every brand starts with all integrations disabled and a zero ad budget.
-      for (const provider of ["whatsapp", "meta_graph", "meta_marketing", "anthropic", "n8n"]) {
+      for (const provider of ["whatsapp", "meta_graph", "meta_marketing", "anthropic"]) {
         await tx.query("INSERT INTO integrations (brand_id, provider) VALUES ($1,$2)", [b!.id, provider]);
       }
       await tx.query("INSERT INTO ad_budgets (brand_id) VALUES ($1)", [b!.id]);
@@ -149,8 +149,8 @@ export default async function brandRoutes(app: FastifyInstance): Promise<void> {
     return reply.status(202).send({ approval_required: true, approval_id: approval.id });
   });
 
-  // Machine API keys (MCP, n8n). Issuing one is an approval-gated admin change unless superadmin.
-  app.post("/v1/brands/:brandId/api-keys", { schema: doc("brands", "Issue an API key for MCP or n8n", { params: BrandParams, body: NewApiKey }) }, async (req, reply) => {
+  // Machine API keys (MCP, external services). Issuing one is an approval-gated admin change unless superadmin.
+  app.post("/v1/brands/:brandId/api-keys", { schema: doc("brands", "Issue an API key for MCP or an external service", { params: BrandParams, body: NewApiKey }) }, async (req, reply) => {
     const { brandId } = parse(BrandParams, req.params);
     const body = parse(NewApiKey, req.body);
     const p = authorize(req, brandId, "brand.manage");
@@ -251,7 +251,7 @@ async function applyMembership(tx: import("../db.ts").Tx, brandId: string, userI
 async function issueKey(
   tx: import("../db.ts").Tx,
   brandId: string,
-  body: { name: string; client_kind: "mcp" | "n8n" | "service"; scopes: string[] },
+  body: { name: string; client_kind: "mcp" | "service"; scopes: string[] },
   actorId: string | null,
 ) {
   const { key, prefix, hash } = generateApiKey(body.client_kind);

@@ -1,6 +1,6 @@
 /**
  * Role-based access. Superadmins manage the platform; every other permission is per brand.
- * Machine clients (MCP, n8n) get scopes on their API key and can never approve anything.
+ * Machine clients (MCP server, external services, the built-in workflow engine) get scopes on their API key and can never approve anything.
  */
 export const BRAND_ROLES = ["brand_admin", "approver", "marketer", "support_agent", "viewer"] as const;
 export type BrandRole = (typeof BRAND_ROLES)[number];
@@ -85,3 +85,9 @@ export function scopesAllow(scopes: readonly string[], permission: Permission): 
   if (!MACHINE_GRANTABLE.includes(permission)) return false;
   return scopes.includes(permission) || scopes.includes("*");
 }
+
+/**
+ * Scopes of the built-in workflow engine's short-lived, brand-bound principal. Same bound as
+ * a machine key: it can request approvals but never decide them or touch credentials.
+ */
+export const ENGINE_SCOPES: Permission[] = [...MACHINE_GRANTABLE];

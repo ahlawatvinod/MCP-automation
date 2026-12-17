@@ -1,5 +1,6 @@
 node_modules/
 dist/
+!workflows/dist/
 coverage/
 .env
 .env.*
@@ -7,4 +8,3 @@ coverage/
 *.log
 apps/dashboard/dist/
 reports/tmp/
-.n8n/

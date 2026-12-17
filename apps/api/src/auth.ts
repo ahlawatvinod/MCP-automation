@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { hashApiKey, roleAllows, scopesAllow, type BrandRole, type Permission } from "@mikxx/core";
+import { ENGINE_SCOPES, hashApiKey, roleAllows, scopesAllow, type BrandRole, type Permission } from "@mikxx/core";
 import type { Db } from "./db.ts";
 import { forbidden, unauthorized } from "./errors.ts";
 
@@ -18,7 +18,9 @@ export type Principal =
       name: string;
       brandId: string | null;
       scopes: string[];
-      clientKind: "mcp" | "n8n" | "service";
+      clientKind: "mcp" | "service" | "engine";
+      /** Set for the workflow engine: the run this request belongs to. */
+      workflow?: { id: string; runId?: string };
     };
 
 declare module "fastify" {
@@ -31,7 +33,7 @@ declare module "fastify" {
 export function actorOf(p: Principal): { kind: "user" | "api_key" | "mcp" | "workflow"; id: string } {
   if (p.kind === "user") return { kind: "user", id: p.id };
   if (p.clientKind === "mcp") return { kind: "mcp", id: p.id };
-  if (p.clientKind === "n8n") return { kind: "workflow", id: p.id };
+  if (p.clientKind === "engine") return { kind: "workflow", id: p.workflow?.id ?? p.id };
   return { kind: "api_key", id: p.id };
 }
 
@@ -48,7 +50,7 @@ export function makeAuthenticate(db: Db) {
 
     if (token.startsWith("mkx_")) {
       const row = await db.anonymous((tx) =>
-        tx.query<{ id: string; brand_id: string | null; name: string; scopes: string[]; client_kind: "mcp" | "n8n" | "service" }>(
+        tx.query<{ id: string; brand_id: string | null; name: string; scopes: string[]; client_kind: "mcp" | "service" }>(
           "SELECT * FROM auth_find_api_key($1)",
           [hashApiKey(token)],
         ),
@@ -59,11 +61,25 @@ export function makeAuthenticate(db: Db) {
       return;
     }
 
-    let payload: { sub: string; email: string; name: string; sa: boolean };
+    let payload: { sub: string; email: string; name: string; sa: boolean; typ?: string; brand?: string; wf?: string; run?: string };
     try {
       payload = await req.jwtVerify();
     } catch {
       throw unauthorized("Invalid or expired session");
+    }
+    // Workflow engine: brand-bound machine principal minted in-process by the worker.
+    if (payload.typ === "engine") {
+      if (!payload.brand || !payload.wf) throw unauthorized("Malformed engine token");
+      req.principal = {
+        kind: "api_key",
+        id: `engine:${payload.wf}`,
+        name: `Workflow engine ${payload.wf}`,
+        brandId: payload.brand,
+        scopes: [...ENGINE_SCOPES],
+        clientKind: "engine",
+        workflow: { id: payload.wf, ...(payload.run ? { runId: payload.run } : {}) },
+      };
+      return;
     }
     const memberships = await db.anonymous((tx) =>
       tx.query<{ brand_id: string; role: BrandRole }>("SELECT brand_id, role FROM auth_user_memberships($1)", [payload.sub]),
@@ -109,4 +125,9 @@ export function requireHuman(req: FastifyRequest): Extract<Principal, { kind: "u
   const p = principal(req);
   if (p.kind !== "user") throw forbidden("This action requires a signed-in person");
   return p;
+}
+
+/** Payload of the engine's short-lived token; sign with app.jwt.sign(payload, { expiresIn: "5m" }). */
+export function engineTokenPayload(brandId: string, workflowId: string, runId?: string) {
+  return { typ: "engine", sub: `engine:${workflowId}`, brand: brandId, wf: workflowId, ...(runId ? { run: runId } : {}) };
 }

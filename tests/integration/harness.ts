@@ -9,7 +9,7 @@ import type { Deps, MetaGateway, SupportAI, SupportReply } from "../../apps/api/
 import { MemoryJobQueue } from "../../apps/api/src/queues.ts";
 
 export const OWNER_URL = process.env.TEST_DATABASE_OWNER_URL ?? "postgres://mikxx_owner:dev_owner_pw@localhost:5432/mikxx_test";
-export const APP_URL = process.env.TEST_DATABASE_URL ?? "postgres://mikxx_app:dev_app_pw@localhost:5432/mikxx_test";
+export const APP_URL = process.env.TEST_DATABASE_URL ?? `postgres://mikxx_app:dev_app_pw@localhost:5432/${new URL(OWNER_URL).pathname.slice(1)}`;
 
 /** Records every Graph API call; returns deterministic ids. Never touches the network. */
 export class FakeMetaGateway implements MetaGateway {
@@ -119,7 +119,7 @@ export async function createUser(h: Harness, email: string, opts: { superadmin?:
 export async function createBrand(h: Harness, slug: string) {
   const { rows } = await h.owner.query<{ id: string }>("INSERT INTO brands (slug, name) VALUES ($1,$2) RETURNING id", [slug, slug.toUpperCase()]);
   const id = rows[0]!.id;
-  for (const p of ["whatsapp", "meta_graph", "meta_marketing", "anthropic", "n8n"]) {
+  for (const p of ["whatsapp", "meta_graph", "meta_marketing", "anthropic"]) {
     await h.owner.query("INSERT INTO integrations (brand_id, provider) VALUES ($1,$2)", [id, p]);
   }
   await h.owner.query("INSERT INTO ad_budgets (brand_id) VALUES ($1)", [id]);

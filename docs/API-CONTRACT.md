@@ -1,6 +1,6 @@
 # Mikxx API contract (v1)
 
-The single source of truth for the workers building the API, MCP server, n8n workflows and
+The single source of truth for the workers building the API, MCP server, built-in workflow engine and
 dashboard. The generated OpenAPI document (`/docs`, `docs/openapi.json`) is authoritative once
 built; this file is the plan it must match.
 
@@ -90,9 +90,11 @@ Conventions
 | POST | /v1/admin/workflows/sync | superadmin | loads `workflows/dist/catalog.json` |
 | GET/PUT | /v1/brands/{brandId}/workflows/{id}/config | workflows.read / workflows.manage | versioned; enabling is approval-gated |
 | GET | /v1/brands/{brandId}/workflows/{id}/config/history | workflows.read | |
-| POST | /v1/brands/{brandId}/workflow-runs | workflows.run | n8n reports `{workflow_id, status, trigger, input, output?, error?}`; checks enabled |
+| POST | /v1/brands/{brandId}/workflow-runs | workflows.run | the engine records `{workflow_id, status, trigger, input, output?, error?}`; checks enabled |
 | PATCH | /v1/brands/{brandId}/workflow-runs/{id} | workflows.run | finish a run |
-| GET | /v1/brands/{brandId}/workflow-runs | workflows.read | |
+| GET | /v1/brands/{brandId}/workflow-runs | workflows.read | statuses: queued, running, succeeded, failed, blocked, awaiting_approval, waiting, cancelled |
+| GET | /v1/brands/{brandId}/workflows | workflows.read | catalog with this brand's enablement |
+| POST | /v1/brands/{brandId}/workflows/{id}/run | workflows.run | `{input?}` → 202 `{run_id}`; 409 `workflow.disabled`; executed by the built-in engine in the worker |
 | GET | /v1/brands/{brandId}/audit | audit.read | `?action=&limit=` |
 | GET | /v1/brands/{brandId}/analytics/summary | analytics.read | messages, consent, leads, campaigns, ads spend, escalations |
 | GET | /v1/admin/overview | superadmin | per-brand counts, pending approvals, integration matrix |

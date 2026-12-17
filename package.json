@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Mikxx Universal MCP Automation Platform: multi-tenant WhatsApp, Meta, Claude and n8n automation with human approval gates",
+  "description": "Mikxx Universal MCP Automation Platform: multi-tenant WhatsApp, Meta, Claude and a built-in workflow engine with human approval gates",
   "workspaces": [
     "packages/*",
     "apps/*"

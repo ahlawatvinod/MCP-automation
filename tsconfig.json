@@ -37,6 +37,7 @@
     "scripts",
     "workflows/generator",
     "workflows/catalog",
+    "workflows/engine",
     "tests"
   ]
 }

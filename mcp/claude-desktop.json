@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mikxx": {
+      "command": "npx",
+      "args": ["tsx", "/ABSOLUTE/PATH/TO/mikxx/apps/mcp/src/stdio.ts"],
+      "env": {
+        "MIKXX_API_URL": "https://api.your-mikxx-domain.example",
+        "MIKXX_API_KEY": "mkx_mcp_REPLACE_WITH_THE_BRAND_KEY"
+      }
+    }
+  }
+}

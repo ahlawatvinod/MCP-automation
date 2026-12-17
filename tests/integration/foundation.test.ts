@@ -38,7 +38,7 @@ describe("auth and tenancy", () => {
     expect(r.statusCode).toBe(201);
     const id = r.json().id;
     const integ = await h.owner.query("SELECT provider, activation_state FROM integrations WHERE brand_id = $1", [id]);
-    expect(integ.rows).toHaveLength(5);
+    expect(integ.rows).toHaveLength(4);
     expect(integ.rows.every((x) => x.activation_state === "disabled")).toBe(true);
     const budget = await h.owner.query("SELECT daily_cap_minor FROM ad_budgets WHERE brand_id = $1", [id]);
     expect(Number(budget.rows[0].daily_cap_minor)).toBe(0);

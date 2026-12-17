@@ -1,11 +1,13 @@
 /**
- * Workflow catalog contract shared by the generator (workflows/), the API registry
- * (/v1/workflows) and the dashboard. One spec produces one importable n8n workflow.
+ * Workflow catalog contract shared by the catalog (workflows/catalog), the built-in Mikxx
+ * workflow engine (workflows/engine), the API registry (/v1/workflows) and the dashboard.
+ * One spec describes one engine workflow; its executable flow lives in workflows/catalog.
  *
- * Rule: n8n workflows never call Meta directly. They call the Mikxx API, which enforces
- * consent, windows, templates, rate limits, budgets, isolation and approvals.
+ * Rule: workflows never call Meta directly. Every step goes through the Mikxx API (via the
+ * engine's ApiPort), which enforces consent, windows, templates, rate limits, budgets,
+ * isolation and approvals.
  */
-export type IntegrationKey = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "n8n" | "internal";
+export type IntegrationKey = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "internal";
 
 /** Honest status of the external integrations a workflow uses (never "complete" without a live test). */
 export type IntegrationTestStatus = "not_tested" | "contract_tested" | "sandbox_verified" | "live_verified";
@@ -28,9 +30,9 @@ export interface WorkflowSpec {
   trigger: { type: "webhook" | "cron" | "manual" | "subworkflow" | "event"; detail: string };
   inputs: Record<string, unknown>; // JSON Schema
   outputs: Record<string, unknown>; // JSON Schema
-  steps: string[]; // human-readable step list, mirrors the n8n nodes
+  steps: string[]; // human-readable step list, mirrors the engine flow
   api_calls: ApiCall[];
-  subworkflows: string[]; // SW-xxx ids executed via Execute Workflow nodes
+  subworkflows: string[]; // SW-xxx ids the engine runs as sub-workflows
   depends_on: string[]; // workflows that must exist/run first (MX-/SW-)
   integrations: IntegrationKey[];
   mcp_tools: string[]; // MCP tools that expose or trigger the same capability
@@ -41,6 +43,5 @@ export interface WorkflowSpec {
 }
 
 export interface CatalogEntry extends WorkflowSpec {
-  definition_hash: string; // sha256 of the generated n8n JSON
-  n8n_file: string; // path relative to repo root
+  definition_hash: string; // sha256 of the canonical spec JSON plus the source of every step function
 }

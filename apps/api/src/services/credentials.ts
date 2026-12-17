@@ -3,8 +3,8 @@ import { audit, one, type Tx } from "../db.ts";
 import type { Deps, MetaCredentials } from "../deps.ts";
 import { policyDenied } from "../errors.ts";
 
-export type Provider = "meta_app" | "whatsapp" | "meta_marketing" | "anthropic" | "n8n" | "smtp" | "custom";
-export type IntegrationProvider = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "n8n";
+export type Provider = "meta_app" | "whatsapp" | "meta_marketing" | "anthropic" | "smtp" | "custom";
+export type IntegrationProvider = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic";
 export type ChannelKind = "waba" | "whatsapp_phone" | "facebook_page" | "instagram_account" | "ad_account" | "lead_form";
 
 export interface ChannelRow {

@@ -1,3 +1,4 @@
+import { emitEvent } from "../engine/events.ts";
 import { checkDecision, isFullyApproved, payloadHash, roleAllows, ruleFor } from "@mikxx/core";
 import type { Principal } from "../auth.ts";
 import { actorOf } from "../auth.ts";
@@ -190,6 +191,7 @@ export async function decide(
 
   if (decision === "reject") {
     const updated = await one<ApprovalRow>(tx, "UPDATE approval_requests SET status = 'rejected', decided_at = now() WHERE id = $1 RETURNING *", [id]);
+    if (approval.brand_id) await emitEvent(tx, approval.brand_id, "approval.decided", { approval_id: id, action: approval.action, status: "rejected" });
     return { approval: updated!, executed: false };
   }
 
@@ -203,7 +205,9 @@ export async function decide(
 
   await tx.query("UPDATE approval_requests SET status = 'approved', decided_at = now() WHERE id = $1", [id]);
   const execution = await execute(tx, deps, id);
-  return { approval: await getApproval(tx, id), executed: execution.ok, execution };
+  const final = await getApproval(tx, id);
+  if (approval.brand_id) await emitEvent(tx, approval.brand_id, "approval.decided", { approval_id: id, action: approval.action, status: final.status });
+  return { approval: final, executed: execution.ok, execution };
 }
 
 /** Runs the executor for an approved request. Idempotent: a request executes at most once. */

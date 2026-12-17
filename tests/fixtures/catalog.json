@@ -1,0 +1,149 @@
+[
+  {
+    "kind": "subworkflow",
+    "category": "test",
+    "version": "1.0.0",
+    "description": "fixture",
+    "trigger": {
+      "type": "manual",
+      "detail": "test"
+    },
+    "inputs": {},
+    "outputs": {},
+    "steps": [
+      "call api"
+    ],
+    "api_calls": [
+      {
+        "method": "POST",
+        "path": "/v1/brands/{brandId}/workflow-runs",
+        "purpose": "report"
+      }
+    ],
+    "integrations": [
+      "internal"
+    ],
+    "mcp_tools": [],
+    "requires_approval": false,
+    "approval_actions": [],
+    "id": "SW-990",
+    "name": "Fixture subworkflow",
+    "phase": 1,
+    "subworkflows": [],
+    "depends_on": [],
+    "default_config": {},
+    "config_schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "definition_hash": "a7c42ce1e7ba11494d2190ca1b15fa04effe0e2195a584554d94be51091f5046"
+  },
+  {
+    "kind": "workflow",
+    "category": "test",
+    "version": "1.0.0",
+    "description": "fixture",
+    "trigger": {
+      "type": "manual",
+      "detail": "test"
+    },
+    "inputs": {},
+    "outputs": {},
+    "steps": [
+      "call api"
+    ],
+    "api_calls": [
+      {
+        "method": "POST",
+        "path": "/v1/brands/{brandId}/workflow-runs",
+        "purpose": "report"
+      }
+    ],
+    "integrations": [
+      "internal"
+    ],
+    "mcp_tools": [],
+    "requires_approval": false,
+    "approval_actions": [],
+    "id": "MX-990",
+    "name": "Fixture base workflow",
+    "phase": 2,
+    "subworkflows": [
+      "SW-990"
+    ],
+    "depends_on": [],
+    "default_config": {
+      "batch_size": 50
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "additionalProperties": false
+    },
+    "definition_hash": "f0af32f9f5cb56f2d3d9926b4b2d7a694f7b3879e87df70fa89f40e93f0347e7"
+  },
+  {
+    "kind": "workflow",
+    "category": "growth",
+    "version": "1.0.0",
+    "description": "fixture",
+    "trigger": {
+      "type": "manual",
+      "detail": "test"
+    },
+    "inputs": {},
+    "outputs": {},
+    "steps": [
+      "call api"
+    ],
+    "api_calls": [
+      {
+        "method": "POST",
+        "path": "/v1/brands/{brandId}/workflow-runs",
+        "purpose": "report"
+      }
+    ],
+    "integrations": [
+      "internal"
+    ],
+    "mcp_tools": [],
+    "requires_approval": true,
+    "approval_actions": [
+      "campaign.launch"
+    ],
+    "id": "MX-991",
+    "name": "Fixture dependent workflow",
+    "phase": 9,
+    "subworkflows": [],
+    "depends_on": [
+      "MX-990"
+    ],
+    "default_config": {
+      "tone": "friendly"
+    },
+    "config_schema": {
+      "type": "object",
+      "properties": {
+        "tone": {
+          "type": "string",
+          "enum": [
+            "friendly",
+            "formal"
+          ]
+        }
+      },
+      "required": [
+        "tone"
+      ],
+      "additionalProperties": false
+    },
+    "definition_hash": "4b4e5e1d2a75f9fc09bf7d557e19a99fe12462c04278e63165ed21c26af4798e"
+  }
+]

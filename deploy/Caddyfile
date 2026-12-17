@@ -1,0 +1,47 @@
+# HTTPS for every public endpoint. Caddy obtains and renews Let's Encrypt certificates
+# automatically for the hostnames below once DNS points at this server.
+{
+	email {$ACME_EMAIL}
+	servers {
+		protocols h1 h2
+	}
+}
+
+(secure_headers) {
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+# Admin dashboard (static) + API on the same origin, so the browser never needs CORS.
+{$ADMIN_HOST} {
+	import secure_headers
+	encode zstd gzip
+	handle /v1/* {
+		reverse_proxy api:8080
+	}
+	handle /healthz {
+		reverse_proxy api:8080
+	}
+	handle {
+		root * /srv/dashboard
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Public API, OpenAPI docs and Meta webhooks.
+{$API_HOST} {
+	import secure_headers
+	encode zstd gzip
+	reverse_proxy api:8080
+}
+
+# Remote MCP endpoint (Streamable HTTP). Bearer = brand-scoped MCP key.
+{$MCP_HOST} {
+	import secure_headers
+	reverse_proxy mcp:8090
+}

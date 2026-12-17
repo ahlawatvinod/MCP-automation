@@ -61,7 +61,7 @@ export interface JobQueue {
   close(): Promise<void>;
 }
 
-export type QueueName = "outbound" | "campaigns" | "webhooks" | "publishing" | "kb";
+export type QueueName = "outbound" | "campaigns" | "webhooks" | "publishing" | "kb" | "workflows";
 
 export interface Deps {
   config: Config;

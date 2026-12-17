@@ -40,7 +40,7 @@ Claude Code plugin setup, not from claude.ai.
 | Facebook Pages | **No** | No connector; HubSpot social permission missing | Page ID + page token (via system user) |
 | Instagram | **No** | No connector; `www.instagram.com` is allowlisted but that is the website, not the Graph API | IG Business account linked to a Page |
 | Meta Ads (Marketing API) | **No** | Adspirer plugin failed to connect; HubSpot has 0 ad accounts | Ad account ID, `ads_management` token, spending caps |
-| n8n | **Self-hosted: yes. Connector: no** | `n8nio/n8n` 3.6.5 image starts here and `/healthz` returns 200 (needs `N8N_LISTEN_ADDRESS=0.0.0.0`); the n8n connector is in the directory but not installed | Install the n8n connector, or use the platform's own self-hosted n8n |
+| n8n | **Self-hosted: yes. Connector: no** | `n8nio/n8n` 3.6.5 image starts here and `/healthz` returns 200 (needs `N8N_LISTEN_ADDRESS=0.0.0.0`); the n8n connector is in the directory but not installed | Not needed any more: n8n was removed at the owner's request and replaced by the built-in workflow engine (see `docs/WORKFLOWS.md`) |
 | Anthropic API | **No key** | `api.anthropic.com` reachable; no `ANTHROPIC_API_KEY` set | API key (or `ant auth login`) for the platform's server-side calls |
 
 Directory options found (not installed): n8n connector, Adspirer Social Ads (Meta Ads),

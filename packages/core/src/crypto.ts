@@ -45,7 +45,7 @@ export function openSecret(master: Buffer, brandId: string, sealed: Omit<SealedS
 }
 
 /** API keys: shown once at creation, stored only as a SHA-256 hash. */
-export function generateApiKey(kind: "mcp" | "n8n" | "service"): { key: string; prefix: string; hash: string } {
+export function generateApiKey(kind: "mcp" | "service"): { key: string; prefix: string; hash: string } {
   const prefix = `mkx_${kind}_${randomBytes(3).toString("hex")}`;
   const key = `${prefix}_${randomBytes(24).toString("base64url")}`;
   return { key, prefix, hash: hashApiKey(key) };
