@@ -1,0 +1,37 @@
+{
+  "name": "mikxx-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mikxx Universal MCP Automation Platform: multi-tenant WhatsApp, Meta, Claude and n8n automation with human approval gates",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "dev:api": "tsx watch apps/api/src/main.ts",
+    "dev:worker": "tsx watch apps/worker/src/main.ts",
+    "dev:mcp": "tsx watch apps/mcp/src/http.ts",
+    "dev:dashboard": "npm run dev -w @mikxx/dashboard",
+    "workflows:build": "tsx workflows/generator/build.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "verify:integrations": "tsx scripts/verify-integrations.ts",
+    "readiness": "tsx scripts/readiness.ts",
+    "docs:api": "tsx scripts/export-openapi.ts",
+    "docs:mcp": "tsx scripts/export-mcp-docs.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

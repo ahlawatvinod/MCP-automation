@@ -1,0 +1,14 @@
+{
+  "name": "@mikxx/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "mikxx-mcp": "src/stdio.ts" },
+  "scripts": { "start": "tsx src/http.ts", "stdio": "tsx src/stdio.ts" },
+  "dependencies": {
+    "@mikxx/core": "*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  }
+}

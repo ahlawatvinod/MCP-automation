@@ -1,0 +1,135 @@
+import { randomBytes } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import pg from "pg";
+import { hashPassword } from "@mikxx/core";
+import { buildApp } from "../../apps/api/src/app.ts";
+import { loadConfig } from "../../apps/api/src/config.ts";
+import { Db } from "../../apps/api/src/db.ts";
+import type { Deps, MetaGateway, SupportAI, SupportReply } from "../../apps/api/src/deps.ts";
+import { MemoryJobQueue } from "../../apps/api/src/queues.ts";
+
+export const OWNER_URL = process.env.TEST_DATABASE_OWNER_URL ?? "postgres://mikxx_owner:dev_owner_pw@localhost:5432/mikxx_test";
+export const APP_URL = process.env.TEST_DATABASE_URL ?? "postgres://mikxx_app:dev_app_pw@localhost:5432/mikxx_test";
+
+/** Records every Graph API call; returns deterministic ids. Never touches the network. */
+export class FakeMetaGateway implements MetaGateway {
+  calls: { method: string; args: unknown[] }[] = [];
+  failNext: Error | null = null;
+  private n = 0;
+  private rec<T>(method: string, args: unknown[], value: T): Promise<T> {
+    this.calls.push({ method, args });
+    if (this.failNext) {
+      const e = this.failNext;
+      this.failNext = null;
+      return Promise.reject(e);
+    }
+    return Promise.resolve(value);
+  }
+  sendWhatsApp(...a: Parameters<MetaGateway["sendWhatsApp"]>) { return this.rec("sendWhatsApp", a, { messageId: `wamid.fake${++this.n}` }); }
+  listTemplates(...a: Parameters<MetaGateway["listTemplates"]>) { return this.rec("listTemplates", a, []); }
+  submitTemplate(...a: Parameters<MetaGateway["submitTemplate"]>) { return this.rec("submitTemplate", a, { id: `tmpl${++this.n}`, status: "PENDING" }); }
+  publishPagePost(...a: Parameters<MetaGateway["publishPagePost"]>) { return this.rec("publishPagePost", a, { id: `post${++this.n}` }); }
+  publishInstagramImage(...a: Parameters<MetaGateway["publishInstagramImage"]>) { return this.rec("publishInstagramImage", a, { id: `ig${++this.n}` }); }
+  createPausedAdCampaign(...a: Parameters<MetaGateway["createPausedAdCampaign"]>) { return this.rec("createPausedAdCampaign", a, { id: `cmp${++this.n}` }); }
+  updateAdCampaign(...a: Parameters<MetaGateway["updateAdCampaign"]>) { return this.rec("updateAdCampaign", a, { success: true }); }
+  getLead(...a: Parameters<MetaGateway["getLead"]>) {
+    return this.rec("getLead", a, { id: String(a[1]), created_time: new Date().toISOString(), field_data: [{ name: "full_name", values: ["Test Lead"] }, { name: "phone_number", values: ["+919811111111"] }] });
+  }
+  whoAmI(...a: Parameters<MetaGateway["whoAmI"]>) { return this.rec("whoAmI", a, { id: "fake-user" }); }
+}
+
+/** Scripted AI for tests: returns the queued replies in order. */
+export class FakeAI implements SupportAI {
+  readonly available = true;
+  replies: SupportReply[] = [];
+  inputs: unknown[] = [];
+  async generateSupportReply(input: unknown): Promise<SupportReply> {
+    this.inputs.push(input);
+    return this.replies.shift() ?? { reply: "Thanks, here is the answer.", intent: "faq", confidence: 0.9, needs_human: false, cited_doc_ids: [] };
+  }
+}
+
+export interface Harness {
+  app: FastifyInstance;
+  deps: Deps;
+  meta: FakeMetaGateway;
+  ai: FakeAI;
+  queue: MemoryJobQueue;
+  owner: pg.Pool;
+  clock: { now: Date };
+  close(): Promise<void>;
+}
+
+export const TEST_ENV = {
+  NODE_ENV: "test",
+  DATABASE_URL: APP_URL,
+  JWT_SECRET: "test-secret-test-secret-test-secret-123",
+  MIKXX_MASTER_KEY: randomBytes(32).toString("base64"),
+  META_APP_SECRET: "test-app-secret",
+  META_WEBHOOK_VERIFY_TOKEN: "test-verify-token",
+  OUTBOUND_TRANSPORT: "meta",
+} as const;
+
+export async function startHarness(env: Record<string, string> = {}): Promise<Harness> {
+  const config = loadConfig({ ...TEST_ENV, ...env } as NodeJS.ProcessEnv);
+  const db = Db.connect(config.DATABASE_URL, 5);
+  const meta = new FakeMetaGateway();
+  const ai = new FakeAI();
+  const queue = new MemoryJobQueue();
+  const clock = { now: new Date() };
+  const deps: Deps = { config, db, meta, ai, queue, masterKey: Buffer.from(config.MIKXX_MASTER_KEY, "base64"), now: () => clock.now };
+  const app = await buildApp({ deps });
+  await app.ready();
+  const owner = new pg.Pool({ connectionString: OWNER_URL, max: 2 });
+  await resetDb(owner);
+  return {
+    app, deps, meta, ai, queue, owner, clock,
+    async close() {
+      await app.close();
+      await db.close();
+      await owner.end();
+    },
+  };
+}
+
+/** Empties every table except the global workflow catalog and settings. */
+export async function resetDb(owner: pg.Pool): Promise<void> {
+  const { rows } = await owner.query<{ tablename: string }>(
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('schema_migrations','platform_settings','workflows')",
+  );
+  await owner.query(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+  // CASCADE from users also empties platform_settings (updated_by FK): restore defaults.
+  await owner.query(`INSERT INTO platform_settings (key, value) VALUES
+      ('live_mode', 'false'), ('outbound_paused', 'false'),
+      ('default_rate_limits', '{"wa_messages_per_second": 20, "marketing_per_contact_per_week": 2}')
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = NULL`);
+}
+
+export async function createUser(h: Harness, email: string, opts: { superadmin?: boolean; password?: string } = {}) {
+  const password = opts.password ?? "correct-horse-battery";
+  const { rows } = await h.owner.query<{ id: string }>(
+    "INSERT INTO users (email, name, password_hash, is_superadmin) VALUES ($1,$2,$3,$4) RETURNING id",
+    [email, email.split("@")[0], hashPassword(password), opts.superadmin ?? false],
+  );
+  // Mint the session directly: the login route is rate limited (tested separately).
+  const token = await h.app.jwt.sign({ sub: rows[0]!.id, email, name: email.split("@")[0], sa: opts.superadmin ?? false });
+  return { id: rows[0]!.id, email, password, token };
+}
+
+export async function createBrand(h: Harness, slug: string) {
+  const { rows } = await h.owner.query<{ id: string }>("INSERT INTO brands (slug, name) VALUES ($1,$2) RETURNING id", [slug, slug.toUpperCase()]);
+  const id = rows[0]!.id;
+  for (const p of ["whatsapp", "meta_graph", "meta_marketing", "anthropic", "n8n"]) {
+    await h.owner.query("INSERT INTO integrations (brand_id, provider) VALUES ($1,$2)", [id, p]);
+  }
+  await h.owner.query("INSERT INTO ad_budgets (brand_id) VALUES ($1)", [id]);
+  return id;
+}
+
+export async function addMember(h: Harness, userId: string, brandId: string, role: string) {
+  await h.owner.query("INSERT INTO brand_memberships (user_id, brand_id, role) VALUES ($1,$2,$3)", [userId, brandId, role]);
+}
+
+export function bearer(token: string) {
+  return { authorization: `Bearer ${token}` };
+}

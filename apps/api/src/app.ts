@@ -1,0 +1,90 @@
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import jwt from "@fastify/jwt";
+import rateLimit from "@fastify/rate-limit";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
+import Fastify, { type FastifyInstance } from "fastify";
+import { makeAuthenticate } from "./auth.ts";
+import type { Deps } from "./deps.ts";
+import { HttpError } from "./errors.ts";
+import { ROUTES } from "./routes/index.ts";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    deps: Deps;
+    authenticate: ReturnType<typeof makeAuthenticate>;
+  }
+  interface FastifyRequest {
+    rawBody?: Buffer;
+  }
+}
+
+export interface BuildOptions {
+  deps: Deps;
+  logger?: boolean;
+}
+
+export async function buildApp({ deps, logger = false }: BuildOptions): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: logger
+      ? { level: "info", redact: ["req.headers.authorization", "req.headers.cookie", "req.headers['x-hub-signature-256']"] }
+      : false,
+    bodyLimit: 2 * 1024 * 1024,
+    trustProxy: true,
+  });
+
+  // Keep the raw body: Meta webhook signatures are computed over the exact bytes.
+  app.removeContentTypeParser("application/json");
+  app.addContentTypeParser("application/json", { parseAs: "buffer" }, (req, body, done) => {
+    req.rawBody = body as Buffer;
+    if ((body as Buffer).length === 0) return done(null, undefined);
+    try {
+      done(null, JSON.parse((body as Buffer).toString("utf8")));
+    } catch {
+      done(new HttpError(400, "bad_json", "Body is not valid JSON"), undefined);
+    }
+  });
+
+  // zod validates inside handlers; JSON Schemas on routes are for the OpenAPI document only.
+  app.setValidatorCompiler(() => (data) => ({ value: data }));
+
+  app.decorate("deps", deps);
+  app.decorate("authenticate", makeAuthenticate(deps.db));
+
+  await app.register(helmet, { contentSecurityPolicy: false });
+  await app.register(cors, { origin: deps.config.CORS_ORIGINS.split(",").map((s) => s.trim()), credentials: false });
+  await app.register(rateLimit, { max: 300, timeWindow: "1 minute", allowList: (req) => req.url.startsWith("/webhooks/") });
+  await app.register(jwt, { secret: deps.config.JWT_SECRET, sign: { expiresIn: deps.config.JWT_TTL } });
+
+  await app.register(swagger, {
+    openapi: {
+      openapi: "3.1.0",
+      info: {
+        title: "Mikxx Universal MCP Automation Platform API",
+        version: "0.1.0",
+        description:
+          "Multi-tenant API for WhatsApp, Meta, Claude and n8n automation. Every brand-scoped route lives under /v1/brands/{brandId}. " +
+          "Actions that spend money, reach many people, publish, or change administration return 202 with an approval request instead of acting.",
+      },
+      servers: [{ url: deps.config.PUBLIC_BASE_URL }],
+      components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "Dashboard JWT or machine API key (mkx_...)" } } },
+    },
+  });
+  await app.register(swaggerUi, { routePrefix: "/docs" });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof HttpError) {
+      return reply.status(err.statusCode).send({ error: { code: err.code, message: err.message, details: err.details } });
+    }
+    const e = err as { statusCode?: number; code?: string; message?: string };
+    if (e.statusCode && e.statusCode < 500) {
+      return reply.status(e.statusCode).send({ error: { code: e.code ?? "error", message: e.message ?? "Request failed" } });
+    }
+    req.log.error({ err }, "unhandled error");
+    return reply.status(500).send({ error: { code: "internal", message: "Internal error" } });
+  });
+
+  for (const route of ROUTES) await app.register(route);
+  return app;
+}
