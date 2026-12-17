@@ -35,7 +35,12 @@ export async function brandSummary(tx: Tx, now: Date, days = 30): Promise<Record
   const social = await many<{ k: string; n: number }>(tx, "SELECT status AS k, count(*)::int AS n FROM social_posts GROUP BY status");
   return {
     window_days: days,
-    messages: { outbound_by_status: toMap(messagesOut), inbound: messagesIn?.n ?? 0, blocked_by_reason: toMap(blockedReasons) },
+    messages: {
+      total: (messagesIn?.n ?? 0) + messagesOut.reduce((sum, r) => sum + Number(r.n), 0),
+      outbound_by_status: toMap(messagesOut),
+      inbound: messagesIn?.n ?? 0,
+      blocked_by_reason: toMap(blockedReasons),
+    },
     consent: { whatsapp_marketing: toMap(consent), contacts: contacts?.total ?? 0, opted_out: contacts?.opted_out ?? 0 },
     leads: { by_status: toMap(leads), by_source: toMap(leadSources) },
     campaigns: { by_status: toMap(campaigns), recipients_by_status: toMap(recipients) },
@@ -48,7 +53,7 @@ export async function brandSummary(tx: Tx, now: Date, days = 30): Promise<Record
       leads: Number(spend?.leads ?? 0),
       campaigns_by_status: toMap(adStatus),
     },
-    escalations: toMap(escalations),
+    escalations: { open: 0, assigned: 0, resolved: 0, ...toMap(escalations) },
     approvals_pending: approvals?.n ?? 0,
   };
 }

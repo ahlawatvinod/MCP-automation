@@ -36,7 +36,7 @@ function Pipeline({ brandId }: { brandId: string }) {
   const { role } = useSession();
   const { run } = useAction();
   const pipe = useLoad(() => get<any>(b(brandId, "/crm/pipeline")), [brandId]);
-  const contacts = useLoad(() => get<{ items: any[] }>(b(brandId, "/contacts?limit=500")), [brandId]);
+  const contacts = useLoad(() => get<{ items: any[] }>(b(brandId, "/contacts?limit=200")), [brandId]);
   const counts: Record<string, number> = Object.fromEntries((pipe.data?.items ?? pipe.data?.stages ?? []).map((s: any) => [s.stage ?? s.crm_stage, s.count]));
   const stages = Array.from(new Set([...STAGES, ...Object.keys(counts)]));
 

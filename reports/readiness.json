@@ -1,0 +1,741 @@
+{
+  "generated_at": "2026-12-17T07:48:11.455Z",
+  "overall": 60,
+  "engineering_overall": 100,
+  "phases": [
+    {
+      "phase": 1,
+      "name": "Infrastructure",
+      "score": 79,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Migrations",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "db/migrations/0002_business.sql"
+        },
+        {
+          "label": "Compose stack",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docker-compose.yml"
+        },
+        {
+          "label": "HTTPS edge",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "deploy/Caddyfile"
+        },
+        {
+          "label": "Isolation, auth, approvals",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/integration/foundation.test.ts: 7/7"
+        },
+        {
+          "label": "Typecheck",
+          "type": "check",
+          "weight": 10,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Compose config valid",
+          "type": "check",
+          "weight": 10,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Container images build",
+          "type": "check",
+          "weight": 15,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Production server, DNS and backups in place",
+          "type": "signoff",
+          "weight": 20,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 2,
+      "name": "Meta Business integration",
+      "score": 53,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Graph gateway",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/integrations/meta/gateway.ts"
+        },
+        {
+          "label": "Credential vault",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/credentials.ts"
+        },
+        {
+          "label": "Gateway contract tests",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/unit/meta-gateway.test.ts: 17/17"
+        },
+        {
+          "label": "Credentials/channels/activation",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/integration/integrations.test.ts: 7/7"
+        },
+        {
+          "label": "Vault crypto",
+          "type": "tests",
+          "weight": 10,
+          "ok": true,
+          "note": "tests/unit/crypto.test.ts: 6/6"
+        },
+        {
+          "label": "Live token check (whoAmI)",
+          "type": "live",
+          "weight": 30,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Meta Business verification done",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 3,
+      "name": "WhatsApp setup",
+      "score": 41,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Messaging service",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/messaging.ts"
+        },
+        {
+          "label": "Policy unit tests",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/unit/policy-messaging.test.ts: 25/25"
+        },
+        {
+          "label": "Messaging integration",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/integration/messaging.test.ts: 11/11"
+        },
+        {
+          "label": "Template list from WABA",
+          "type": "live",
+          "weight": 15,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Test message to own number",
+          "type": "live",
+          "weight": 25,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Display name and number approved by Meta",
+          "type": "signoff",
+          "weight": 10,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 4,
+      "name": "Webhook management",
+      "score": 47,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Webhook route",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/routes/webhooks.ts"
+        },
+        {
+          "label": "Signature, idempotency, routing",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/webhooks.test.ts: 11/11"
+        },
+        {
+          "label": "Webhook verification handshake from Meta",
+          "type": "live",
+          "weight": 20,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Real inbound event processed",
+          "type": "live",
+          "weight": 20,
+          "ok": false,
+          "note": "not run: no credentials"
+        }
+      ]
+    },
+    {
+      "phase": 5,
+      "name": "Claude MCP connection",
+      "score": 71,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "MCP server",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/mcp/src/server.ts"
+        },
+        {
+          "label": "MCP tool docs",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/MCP-TOOLS.md"
+        },
+        {
+          "label": "MCP tools",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/unit/mcp-tools.test.ts: 13/13"
+        },
+        {
+          "label": "MCP end-to-end",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/integration/mcp.test.ts: 9/9"
+        },
+        {
+          "label": "Connector added in Claude and used",
+          "type": "signoff",
+          "weight": 20,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 6,
+      "name": "AI knowledge base",
+      "score": 58,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "KB service",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/kb.ts"
+        },
+        {
+          "label": "KB tests",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/kb.test.ts: 6/6"
+        },
+        {
+          "label": "Brand knowledge loaded and reviewed",
+          "type": "signoff",
+          "weight": 25,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 7,
+      "name": "Customer support automation",
+      "score": 50,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Claude client",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/ai/claude.ts"
+        },
+        {
+          "label": "Escalation unit tests",
+          "type": "tests",
+          "weight": 10,
+          "ok": true,
+          "note": "tests/unit/policy-approvals-budget.test.ts: 13/13"
+        },
+        {
+          "label": "Support flow",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/integration/support.test.ts: 11/11"
+        },
+        {
+          "label": "Live Claude structured reply",
+          "type": "live",
+          "weight": 25,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Escalation team staffed",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 8,
+      "name": "Marketing campaigns",
+      "score": 54,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Campaign service",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/campaigns.ts"
+        },
+        {
+          "label": "Campaign tests",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/campaigns.test.ts: 6/6"
+        },
+        {
+          "label": "Approved MARKETING template exists",
+          "type": "live",
+          "weight": 15,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Consent wording approved",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 9,
+      "name": "Lead generation",
+      "score": 50,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Lead service",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/leads.ts"
+        },
+        {
+          "label": "Lead tests",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/leads.test.ts: 7/7"
+        },
+        {
+          "label": "Lead form read",
+          "type": "live",
+          "weight": 20,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Lead consent mapping confirmed",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 10,
+      "name": "Social media management",
+      "score": 50,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Social service",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/social.ts"
+        },
+        {
+          "label": "Social tests",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/social.test.ts: 5/5"
+        },
+        {
+          "label": "Page and IG account readable",
+          "type": "live",
+          "weight": 20,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Test post on a test page (approved)",
+          "type": "live",
+          "weight": 15,
+          "ok": false,
+          "note": "not run: no credentials"
+        }
+      ]
+    },
+    {
+      "phase": 11,
+      "name": "Advertising automation",
+      "score": 50,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Ads service",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/ads.ts"
+        },
+        {
+          "label": "Budget unit tests",
+          "type": "tests",
+          "weight": 10,
+          "ok": true,
+          "note": "tests/unit/policy-approvals-budget.test.ts: 13/13"
+        },
+        {
+          "label": "Ads tests",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/integration/ads.test.ts: 5/5"
+        },
+        {
+          "label": "Ad account readable",
+          "type": "live",
+          "weight": 20,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Spend caps decided by owner",
+          "type": "signoff",
+          "weight": 20,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 12,
+      "name": "CRM",
+      "score": 100,
+      "engineering_score": 100,
+      "launch_ready": true,
+      "items": [
+        {
+          "label": "CRM and leads",
+          "type": "tests",
+          "weight": 40,
+          "ok": true,
+          "note": "tests/integration/leads.test.ts: 7/7"
+        },
+        {
+          "label": "Analytics",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/analytics.test.ts: 3/3"
+        },
+        {
+          "label": "CRM routes",
+          "type": "build",
+          "weight": 10,
+          "ok": true,
+          "note": "apps/api/src/routes/leads.ts"
+        }
+      ]
+    },
+    {
+      "phase": 13,
+      "name": "Superadmin dashboard",
+      "score": 79,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Dashboard app",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/dashboard/src/main.tsx"
+        },
+        {
+          "label": "Dashboard builds",
+          "type": "check",
+          "weight": 30,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Every page works against the real API (sign-in, 13 pages, Run now)",
+          "type": "check",
+          "weight": 20,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Admins onboarded",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 14,
+      "name": "Security",
+      "score": 56,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Security model",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/SECURITY.md"
+        },
+        {
+          "label": "Crypto",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/unit/crypto.test.ts: 6/6"
+        },
+        {
+          "label": "Isolation and approvals",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/integration/foundation.test.ts: 7/7"
+        },
+        {
+          "label": "Dependency audit has no high/critical",
+          "type": "check",
+          "weight": 10,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Independent security review",
+          "type": "signoff",
+          "weight": 25,
+          "ok": false,
+          "note": "awaiting owner"
+        },
+        {
+          "label": "MFA decision",
+          "type": "signoff",
+          "weight": 10,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 15,
+      "name": "Testing",
+      "score": 67,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Full test suite green",
+          "type": "check",
+          "weight": 40,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Workflow engine tests",
+          "type": "tests",
+          "weight": 20,
+          "ok": true,
+          "note": "tests/unit/engine.test.ts: 26/26"
+        },
+        {
+          "label": "Live verification suite run",
+          "type": "live",
+          "weight": 30,
+          "ok": false,
+          "note": "not run: no credentials"
+        }
+      ]
+    },
+    {
+      "phase": 16,
+      "name": "Workflows (120)",
+      "score": 82,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Catalog",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "workflows/dist/catalog.json"
+        },
+        {
+          "label": "Workflow docs",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/WORKFLOWS.md"
+        },
+        {
+          "label": "Catalog validation",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/unit/workflows.test.ts: 132/132"
+        },
+        {
+          "label": "Engine runs every workflow",
+          "type": "tests",
+          "weight": 20,
+          "ok": true,
+          "note": "tests/integration/engine.test.ts: 10/10"
+        },
+        {
+          "label": "Registry API",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/integration/workflows.test.ts: 5/5"
+        },
+        {
+          "label": "Workflows enabled per brand after review",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 17,
+      "name": "Production deployment",
+      "score": 35,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Runbook",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/DEPLOYMENT.md"
+        },
+        {
+          "label": "Env template",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": ".env.example"
+        },
+        {
+          "label": "Images build",
+          "type": "check",
+          "weight": 10,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Compose stack smoke test (migrate, API, MCP, worker engine run)",
+          "type": "check",
+          "weight": 10,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Deployed with HTTPS",
+          "type": "signoff",
+          "weight": 25,
+          "ok": false,
+          "note": "awaiting owner"
+        },
+        {
+          "label": "Live mode approved by two superadmins",
+          "type": "signoff",
+          "weight": 30,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    }
+  ]
+}

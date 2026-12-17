@@ -15,3 +15,6 @@ Work on these items is built and waiting; nothing below was guessed or activated
 | 9 | Hosting server, domain names and backup location | Production deployment | Phase 17 |
 | 10 | Second superadmin person | Live mode and critical approvals need two people | Phase 17 |
 | 11 | Whether to add MFA for dashboard sign-in before launch (recommended) | Security hardening | Phase 14 |
+| 12 | Whether to ingest daily ad spend from Meta Insights (read-only, scheduled) | `ad.spend_updated` has no emitter, so budget-guard workflows only run manually or on cron | Phase 11 budget alerts |
+| 13 | Whether to subscribe to Page/Instagram comment webhooks | `comment.received` has no emitter; comment-reply workflows only run manually | Phase 10 comment handling |
+| 14 | How Claude connects in production: claude.ai custom connectors need OAuth, the MCP server uses brand-scoped bearer keys (works today in Claude Desktop / Claude Code) | Remote connector in claude.ai | Phase 5 on claude.ai |

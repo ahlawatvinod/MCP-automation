@@ -122,7 +122,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
   const port = Number(process.env.MCP_PORT ?? process.env.PORT ?? 8790);
-  const host = process.env.MCP_HOST ?? "0.0.0.0";
+  const host = process.env.MCP_BIND_HOST ?? "0.0.0.0"; // MCP_HOST is the public hostname (Caddy), not a bind address
   const server = createHttpServer({ apiUrl });
   server.listen(port, host, () => process.stderr.write(`mikxx-mcp: Streamable HTTP on http://${host}:${port}/mcp\n`));
   const stop = () => server.close(() => process.exit(0));

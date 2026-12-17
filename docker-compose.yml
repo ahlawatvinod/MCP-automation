@@ -6,6 +6,7 @@ name: mikxx
 x-app: &app
   build: { context: ., dockerfile: deploy/Dockerfile }
   image: mikxx/app:${MIKXX_VERSION:-0.1.0}
+  init: true
   restart: unless-stopped
   env_file: ${MIKXX_ENV_FILE:-.env}
   environment:
@@ -55,6 +56,7 @@ services:
   migrate:
     build: { context: ., dockerfile: deploy/Dockerfile }
     image: mikxx/app:${MIKXX_VERSION:-0.1.0}
+    init: true
     command: ["node", "--import", "tsx", "scripts/migrate.ts"]
     environment:
       DATABASE_OWNER_URL: postgres://mikxx_owner:${MIKXX_DB_OWNER_PASSWORD}@postgres:5432/mikxx

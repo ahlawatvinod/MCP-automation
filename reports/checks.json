@@ -1,0 +1,44 @@
+{
+  "typecheck": {
+    "ok": true,
+    "at": "2026-12-17T07:47:54.145Z",
+    "seconds": 6
+  },
+  "tests_all_green": {
+    "ok": true,
+    "at": "2026-12-17T07:47:17.394Z",
+    "seconds": 45
+  },
+  "compose_config": {
+    "ok": true,
+    "at": "2026-12-17T07:47:17.528Z",
+    "seconds": 0
+  },
+  "docker_build": {
+    "ok": true,
+    "at": "2026-12-17T07:42:18.254776+00:00",
+    "seconds": 0,
+    "tail": "mikxx/app and mikxx/edge built with `docker build --network host` through the build sandbox's proxy (compose build cannot reach registries in that sandbox). Re-run `docker compose build` on the server."
+  },
+  "dashboard_build": {
+    "ok": true,
+    "at": "2026-12-17T07:47:21.660Z",
+    "seconds": 4
+  },
+  "npm_audit": {
+    "ok": true,
+    "at": "2026-12-17T07:47:41.440Z",
+    "seconds": 1
+  },
+  "compose_smoke": {
+    "ok": true,
+    "at": "2026-12-17T07:41:26.159306Z",
+    "seconds": 0,
+    "tail": "migrate 0001-0005 applied; api /healthz ok; mcp 401 without key; worker engine started; seed ok; catalog sync 136 entries; MX-001 manual run succeeded via Redis/BullMQ worker"
+  },
+  "dashboard_screens": {
+    "ok": true,
+    "at": "2026-12-17T07:47:40.885Z",
+    "seconds": 19
+  }
+}

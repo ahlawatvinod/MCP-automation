@@ -42,11 +42,11 @@ export const PHASES: Phase[] = [
   { n: 10, name: "Social media management", items: [b("Social service", "apps/api/src/services/social.ts"), t("Social tests", "tests/integration/social.test.ts", 30), l("Page and IG account readable", "meta.page_read", 20), l("Test post on a test page (approved)", "meta.test_publish", 15)] },
   { n: 11, name: "Advertising automation", items: [b("Ads service", "apps/api/src/services/ads.ts"), t("Budget unit tests", "tests/unit/policy-approvals-budget.test.ts", 10), t("Ads tests", "tests/integration/ads.test.ts", 25), l("Ad account readable", "meta.ad_account_read", 20), s("Spend caps decided by owner", "ad_caps_decided", 20)] },
   { n: 12, name: "CRM", items: [t("CRM and leads", "tests/integration/leads.test.ts", 40), t("Analytics", "tests/integration/analytics.test.ts", 30), b("CRM routes", "apps/api/src/routes/leads.ts", 10)] },
-  { n: 13, name: "Superadmin dashboard", items: [b("Dashboard app", "apps/dashboard/src/main.tsx"), c("Dashboard builds", "dashboard_build", 30), c("Dashboard screenshots checked", "dashboard_screens", 20), s("Admins onboarded", "admins_onboarded", 15)] },
+  { n: 13, name: "Superadmin dashboard", items: [b("Dashboard app", "apps/dashboard/src/main.tsx"), c("Dashboard builds", "dashboard_build", 30), c("Every page works against the real API (sign-in, 13 pages, Run now)", "dashboard_screens", 20), s("Admins onboarded", "admins_onboarded", 15)] },
   { n: 14, name: "Security", items: [b("Security model", "docs/SECURITY.md"), t("Crypto", "tests/unit/crypto.test.ts"), t("Isolation and approvals", "tests/integration/foundation.test.ts"), c("Dependency audit has no high/critical", "npm_audit"), s("Independent security review", "security_review", 25), s("MFA decision", "mfa_decision", 10)] },
   { n: 15, name: "Testing", items: [c("Full test suite green", "tests_all_green", 40), t("Workflow engine tests", "tests/unit/engine.test.ts", 20), l("Live verification suite run", "suite.completed", 30)] },
   { n: 16, name: "Workflows (120)", items: [b("Catalog", "workflows/dist/catalog.json"), b("Workflow docs", "docs/WORKFLOWS.md"), t("Catalog validation", "tests/unit/workflows.test.ts", 25), t("Engine runs every workflow", "tests/integration/engine.test.ts", 20), t("Registry API", "tests/integration/workflows.test.ts", 15), s("Workflows enabled per brand after review", "workflows_enabled", 15)] },
-  { n: 17, name: "Production deployment", items: [b("Runbook", "docs/DEPLOYMENT.md"), b("Env template", ".env.example"), c("Images build", "docker_build", 15), s("Deployed with HTTPS", "deployed_https", 25), s("Live mode approved by two superadmins", "live_mode_approved", 30)] },
+  { n: 17, name: "Production deployment", items: [b("Runbook", "docs/DEPLOYMENT.md"), b("Env template", ".env.example"), c("Images build", "docker_build", 10), c("Compose stack smoke test (migrate, API, MCP, worker engine run)", "compose_smoke", 10), s("Deployed with HTTPS", "deployed_https", 25), s("Live mode approved by two superadmins", "live_mode_approved", 30)] },
 ];
 
 interface VitestJson { testResults?: { name: string; status: string; assertionResults: { status: string }[] }[] }
@@ -54,7 +54,7 @@ interface VitestJson { testResults?: { name: string; status: string; assertionRe
 export function score() {
   const tests = readJson<VitestJson>("reports/test-results.json", {});
   const checks = readJson<Record<string, { ok: boolean }>>("reports/checks.json", {});
-  const live = readJson<{ results?: Record<string, { ok: boolean }> }>("reports/integration-verification.json", {}).results ?? {};
+  const live = readJson<{ results?: Record<string, { ok: boolean; status?: string }> }>("reports/integration-verification.json", {}).results ?? {};
   const signoffs = readJson<Record<string, unknown>>("reports/signoffs.json", {});
   const fileResult = (file: string) => (tests.testResults ?? []).find((r) => relative(root, r.name) === file || r.name.endsWith(file));
 
@@ -69,7 +69,7 @@ export function score() {
         return { ok: total > 0 && passed === total, note: `${e.file}: ${passed}/${total}` };
       }
       case "check": return { ok: checks[e.key]?.ok === true, note: checks[e.key] ? (checks[e.key]!.ok ? "passed" : "failed") : "not run" };
-      case "live": return { ok: live[e.key]?.ok === true, note: live[e.key] ? (live[e.key]!.ok ? "verified live" : "failed live") : "not verified (no credentials)" };
+      case "live": return { ok: live[e.key]?.ok === true, note: !live[e.key] || live[e.key]!.status === "skipped" ? "not run: no credentials" : live[e.key]!.ok ? "verified live" : "failed live" };
       case "signoff": return { ok: e.key in signoffs, note: e.key in signoffs ? "signed off" : "awaiting owner" };
     }
   };

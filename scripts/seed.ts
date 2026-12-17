@@ -52,7 +52,7 @@ async function main() {
         }
         await client.query("INSERT INTO ad_budgets (brand_id) VALUES ($1)", [brandId]);
         await client.query("INSERT INTO brand_memberships (user_id, brand_id, role) VALUES ($1,$2,'brand_admin')", [userId, brandId]);
-        await client.query("INSERT INTO audit_log (brand_id, actor_kind, action, target_type, target_id) VALUES ($1,'system','brand.seeded','brand',$1)", [brandId]);
+        await client.query("INSERT INTO audit_log (brand_id, actor_kind, action, target_type, target_id) VALUES ($1,'system','brand.seeded','brand',$2)", [brandId, brandId]);
         console.log(`created brand ${slug} (all integrations disabled, ad budget 0)`);
       }
     }

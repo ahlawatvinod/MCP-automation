@@ -4,6 +4,7 @@
  * Results merge into reports/checks.json; a check that is not run keeps its earlier result.
  */
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,12 +12,28 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "reports/checks.json");
 
+// Compose refuses empty secrets, so the config/build checks use a throwaway env file:
+// .env.example with every empty value filled by a random string. Nothing real, never committed.
+function checkEnvFile(): string {
+  const file = join(root, "reports/tmp/check.env");
+  mkdirSync(dirname(file), { recursive: true });
+  const lines = readFileSync(join(root, ".env.example"), "utf8").split("\n").map((line) => {
+    const m = /^([A-Z0-9_]+)=$/.exec(line);
+    return m ? `${m[1]}=${randomBytes(24).toString("hex")}` : line;
+  });
+  writeFileSync(file, lines.join("\n"), { mode: 0o600 });
+  return "reports/tmp/check.env";
+}
+const ENV = checkEnvFile();
+
 const CHECKS: Record<string, { cmd: string; ok?: (stdout: string, code: number) => boolean }> = {
   typecheck: { cmd: "npx tsc -p tsconfig.json --noEmit" },
   tests_all_green: { cmd: "npx vitest run --reporter=default --reporter=json --outputFile=reports/test-results.json" },
-  compose_config: { cmd: "MIKXX_ENV_FILE=.env.example docker compose --env-file .env.example config -q" },
-  docker_build: { cmd: "MIKXX_ENV_FILE=.env.example docker compose --env-file .env.example build" },
+  compose_config: { cmd: `MIKXX_ENV_FILE=${ENV} docker compose --env-file ${ENV} config -q` },
+  docker_build: { cmd: `MIKXX_ENV_FILE=${ENV} docker compose --env-file ${ENV} build` },
   dashboard_build: { cmd: "npm run build -w @mikxx/dashboard" },
+  // Real API on the test database (migrated by the test run above), every page, no mocks.
+  dashboard_screens: { cmd: "npm run build -w @mikxx/dashboard && npx tsx scripts/check-dashboard.ts" },
   npm_audit: {
     cmd: "npm audit --omit=dev --json",
     ok: (stdout) => {

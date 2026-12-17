@@ -19,7 +19,7 @@ export function OverviewPage() {
   const { me, brands } = useSession();
   const ready = useLoad(() => get("/readyz"), []);
   const approvals = useLoad(brandId ? () => get<{ items: any[] }>(b(brandId, "/approvals?status=pending&limit=6")) : null, [brandId]);
-  const summary = useLoad(brandId ? () => get<any>(b(brandId, "/analytics/summary")) : null, [brandId]);
+  const summary = useLoad(brandId ? () => get<any>(b(brandId, "/analytics/summary?days=7")) : null, [brandId]);
   const integ = useLoad(brandId ? () => get<{ items: Integration[] }>(b(brandId, "/integrations")) : null, [brandId]);
   const admin = useLoad(me?.is_superadmin ? () => get<{ brands: any[] }>("/v1/admin/overview") : null, [me?.is_superadmin]);
 
@@ -37,8 +37,8 @@ export function OverviewPage() {
       <h1>Overview</h1>
       <div className="grid cols-4">
         <Stat icon={CheckSquare} label="Pending approvals" value={approvals.data?.items.length ?? "—"} tone={approvals.data?.items.length ? "warn" : undefined} />
-        <Stat icon={AlertTriangle} label="Open escalations" value={pick("escalations.open", "open_escalations")} />
-        <Stat icon={Inbox} label="Messages (7d)" value={pick("messages.last_7d", "messages.total", "messages_7d")} />
+        <Stat icon={AlertTriangle} label="Open escalations" value={pick("escalations.open")} />
+        <Stat icon={Inbox} label="Messages (7d)" value={pick("messages.total")} />
         <Stat icon={Radio} label="Mode" value={ready.data?.outbound_paused ? "Paused" : ready.data?.live_mode ? "Live" : "Sandbox"} tone={ready.data?.outbound_paused ? "danger" : ready.data?.live_mode ? "ok" : "info"} />
       </div>
 

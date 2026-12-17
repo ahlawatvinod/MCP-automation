@@ -13,7 +13,6 @@ RUN npm ci --omit=dev --no-audit --no-fund --workspaces --include-workspace-root
 FROM node:22-alpine
 ENV NODE_ENV=production
 WORKDIR /app
-RUN apk add --no-cache tini && addgroup -S mikxx && adduser -S mikxx -G mikxx
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json tsconfig.json ./
 COPY packages ./packages
@@ -23,7 +22,7 @@ COPY apps/mcp ./apps/mcp
 COPY db ./db
 COPY scripts ./scripts
 COPY workflows ./workflows
-USER mikxx
-ENTRYPOINT ["/sbin/tini", "--"]
+# Non-root user shipped with the node image. Signals/zombies: compose sets init: true.
+USER node
 # Override per service: api | worker | mcp | migrate
 CMD ["node", "--import", "tsx", "apps/api/src/main.ts"]
