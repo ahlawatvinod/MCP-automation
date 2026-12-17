@@ -155,6 +155,20 @@ AUTOMATION_URL=https://automation-staging.mikxx.com MCP_URL=https://mcp-staging.
 AUTOMATION_URL=https://automation-staging.mikxx.com SMOKE_BRAND_SLUG=mikxx SMOKE_BOOTSTRAP_REQUESTER=1 npm run -s staging:approval
 ```
 
+## Public verification after redeploying 8264c95 (2026-12-17, 13:28 UTC)
+
+From outside the server, without signing in: health 200 on both hosts; `/readyz` database up,
+transport `dry_run`, live mode off; HSTS, CSP and `X-Frame-Options` present; 136 API paths
+deployed (the release before had 117); every new route (`/v1/mcp/tools`, `/v1/connectors`,
+workflow builder, integration center, live stream, custom workflows) answers 401 without a
+token and with an invalid one; MCP answers 401 with the `WWW-Authenticate` challenge; OAuth
+discovery unchanged; the dashboard serves the new build and all new page routes.
+Still to run with a superadmin sign-in (Terminal → `api`, above): `staging:smoke` (expect
+49/49) and `staging:approval` (expect 18/18).
+
+Note: the first redeploy kept serving the previous release; a second **Redeploy** built and
+started 8264c95. If new routes answer 404 after a redeploy, check the Deployments log.
+
 ## Rehearsal (build container, 2026-12-17)
 
 `docker-compose.coolify.yml` run as-is (minus the Coolify-only `exclude_from_hc` key) with the
