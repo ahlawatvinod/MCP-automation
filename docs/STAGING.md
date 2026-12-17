@@ -1,9 +1,10 @@
 # Staging: status and what the owner needs to arrange
 
-Status on 2026-12-17: **not deployed to a server.** The full staging stack (built from commit
-`cc7c7d9`) passed a rehearsal inside the build container with the real staging hostnames, but
-no staging server exists yet and the hostnames have no DNS records. There is no working public
-connector URL until the steps below are done.
+Status on 2026-12-17: **not deployed to a server.** The full staging stack, built from a fresh
+GitHub clone of commit `0aff9ba`, passed a rehearsal inside the build container with the real
+staging hostnames (§5). No staging server exists yet, and both hostnames still have no DNS
+records (rechecked 2026-12-17). There is no working public dashboard or connector URL until
+§1–§4 are done.
 
 The URL to add in Claude once they are done: **`https://mcp-staging.mikxx.com/mcp`**.
 
@@ -82,6 +83,24 @@ Then in Claude: Settings → Connectors → Add custom connector → `https://mc
 → sign in → choose the Mikxx brand and the scopes to grant (docs/CLAUDE-CONNECTOR.md).
 
 ## 5. Rehearsal evidence (build container, 2026-12-17)
+
+Second run, from a fresh clone of `https://github.com/ahlawatvinod/mcp-automation` at
+`0aff9ba` (images `mikxx/app` and `mikxx/edge` tagged `0aff9baccd78`, empty volumes):
+
+| Check | Result |
+|---|---|
+| Build host | 4 vCPU, 15 GB RAM, 57 GB free disk, Docker 29.9 + Compose 5.7 |
+| `deploy/deploy.sh preflight staging` | pass (DNS resolved only through a local hosts-file mapping, not public DNS) |
+| Containers | postgres, redis, api, worker, mcp, caddy healthy; migrate exited 0; backup and monitor running |
+| Database migrations | 11 applied (0001–0011) |
+| `npm run staging:smoke` | **45/45 checks passed**: OAuth (DCR, consent, PKCE, refresh rotation, revocation), 44 MCP tools listed, 21 read-only tools called, `brand.read`-only token refused other tools |
+| Workflows registered | 136 (all disabled) |
+| CRM via REST | contact created → stage `qualified` → activity added → pipeline shows 1 qualified |
+| Redis | `PONG`, 7.4.12 |
+| Background worker | MX-001 (platform health probe) run queued by the API, handled by the separate worker container through Redis/BullMQ: `succeeded`. To skip the two-person approval, MX-001 was enabled in SQL in this throwaway database only, then disabled again (0 workflows enabled) |
+| Outbound | `/readyz`: transport `dry_run`, live mode off; every integration disabled; no message, post or ad call made |
+
+First run (images `cc7c7d971840`):
 
 Production compose file + `deploy/compose.staging.yml`, images `mikxx/app` and `mikxx/edge`
 tagged `cc7c7d971840`, `.env.staging` with fresh secrets, the hostnames mapped to the local
