@@ -27,6 +27,7 @@
     "readiness": "tsx scripts/readiness.ts",
     "workflow:status": "tsx scripts/workflow-status.ts",
     "pilot:check": "tsx scripts/pilot-check.ts",
+    "staging:smoke": "tsx scripts/staging-smoke.ts",
     "docs:api": "tsx scripts/export-openapi.ts",
     "docs:mcp": "tsx scripts/export-mcp-docs.ts",
     "check": "tsx scripts/run-checks.ts",

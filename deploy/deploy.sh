@@ -53,7 +53,7 @@ preflight() {
     fail=1
   fi
   for h in "$AUTOMATION_HOST" "$MCP_HOST"; do
-    ips=$(getent ahostsv4 "$h" 2> /dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')
+    ips=$( (getent ahostsv4 "$h" 2> /dev/null || true) | awk '{print $1}' | sort -u | tr '\n' ' ')
     if [ -z "$ips" ]; then echo "WARN $h has no IPv4 A record yet (certificates and Claude need one)"; else echo "ok   $h -> $ips"; fi
   done
   for p in 80 443; do

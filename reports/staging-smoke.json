@@ -1,0 +1,361 @@
+{
+  "at": "2026-12-17T08:59:11.309Z",
+  "automation": "https://automation-staging.mikxx.com",
+  "mcp": "https://mcp-staging.mikxx.com/mcp",
+  "tools": 44,
+  "read_only_calls": [
+    {
+      "tool": "mikxx_brand_get",
+      "scope": "brand.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_integrations_status",
+      "scope": "brand.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_approvals_list",
+      "scope": "approvals.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_approvals_get",
+      "scope": "approvals.read",
+      "outcome": "error:not_found"
+    },
+    {
+      "tool": "mikxx_workflows_list",
+      "scope": "workflows.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_workflows_get",
+      "scope": "workflows.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_workflow_runs_list",
+      "scope": "workflows.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_analytics_summary",
+      "scope": "analytics.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_audit_list",
+      "scope": "audit.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_contacts_find",
+      "scope": "contacts.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_contacts_get",
+      "scope": "contacts.read",
+      "outcome": "error:not_found"
+    },
+    {
+      "tool": "mikxx_conversations_list",
+      "scope": "conversations.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_conversations_get",
+      "scope": "conversations.read",
+      "outcome": "error:not_found"
+    },
+    {
+      "tool": "mikxx_escalations_list",
+      "scope": "conversations.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_kb_search",
+      "scope": "kb.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_support_draft_reply",
+      "scope": "conversations.read",
+      "outcome": "error:not_found"
+    },
+    {
+      "tool": "mikxx_templates_list",
+      "scope": "templates.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_campaigns_preview_audience",
+      "scope": "campaigns.read",
+      "outcome": "error:not_found"
+    },
+    {
+      "tool": "mikxx_leads_list",
+      "scope": "leads.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_crm_pipeline",
+      "scope": "contacts.read",
+      "outcome": "ok"
+    },
+    {
+      "tool": "mikxx_ads_get_budget",
+      "scope": "ads.read",
+      "outcome": "ok"
+    }
+  ],
+  "write_tools_not_called": [
+    "mikxx_workflows_run",
+    "mikxx_contacts_create",
+    "mikxx_consent_record",
+    "mikxx_consent_opt_out",
+    "mikxx_messages_send",
+    "mikxx_conversations_reply",
+    "mikxx_conversations_handoff",
+    "mikxx_kb_add_document",
+    "mikxx_templates_request_submit",
+    "mikxx_campaigns_create_draft",
+    "mikxx_campaigns_request_launch",
+    "mikxx_campaigns_pause",
+    "mikxx_leads_create",
+    "mikxx_leads_score",
+    "mikxx_crm_set_stage",
+    "mikxx_crm_add_activity",
+    "mikxx_social_create_draft",
+    "mikxx_social_request_publish",
+    "mikxx_ads_create_draft",
+    "mikxx_ads_request_create",
+    "mikxx_ads_request_activate",
+    "mikxx_ads_request_budget",
+    "mikxx_ads_pause"
+  ],
+  "checks": [
+    {
+      "step": "GET https://automation-staging.mikxx.com/healthz",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "step": "GET https://automation-staging.mikxx.com/readyz",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "step": "GET https://mcp-staging.mikxx.com/healthz",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "step": "dashboard served on the automation host",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "step": "HSTS header on the automation host",
+      "ok": true
+    },
+    {
+      "step": "unauthenticated /mcp → 401 with WWW-Authenticate",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "step": "protected-resource metadata names this MCP URL",
+      "ok": true,
+      "detail": "https://mcp-staging.mikxx.com/mcp"
+    },
+    {
+      "step": "protected-resource metadata names the automation host as issuer",
+      "ok": true,
+      "detail": "https://automation-staging.mikxx.com"
+    },
+    {
+      "step": "authorization-server metadata (issuer, PKCE S256, DCR)",
+      "ok": true
+    },
+    {
+      "step": "dashboard sign-in",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "step": "dynamic client registration with the claude.ai callback",
+      "ok": true,
+      "detail": "201"
+    },
+    {
+      "step": "/oauth/authorize redirects to the dashboard consent page",
+      "ok": true,
+      "detail": "https://automation-staging.mikxx.com/connect"
+    },
+    {
+      "step": "consent page loads",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "step": "brand \"mikxx\" offered on the consent screen",
+      "ok": true,
+      "detail": "Mikxx"
+    },
+    {
+      "step": "consent approved → redirect to claude.ai with code, state and iss",
+      "ok": true
+    },
+    {
+      "step": "token exchange (code + PKCE)",
+      "ok": true,
+      "detail": "200; scopes: 26"
+    },
+    {
+      "step": "tools/list returns 44 tools",
+      "ok": true,
+      "detail": "44"
+    },
+    {
+      "step": "call mikxx_brand_get",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_integrations_status",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_approvals_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_approvals_get",
+      "ok": true,
+      "detail": "error:not_found"
+    },
+    {
+      "step": "call mikxx_workflows_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_workflows_get",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_workflow_runs_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_analytics_summary",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_audit_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_contacts_find",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_contacts_get",
+      "ok": true,
+      "detail": "error:not_found"
+    },
+    {
+      "step": "call mikxx_conversations_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_conversations_get",
+      "ok": true,
+      "detail": "error:not_found"
+    },
+    {
+      "step": "call mikxx_escalations_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_kb_search",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_support_draft_reply",
+      "ok": true,
+      "detail": "error:not_found"
+    },
+    {
+      "step": "call mikxx_templates_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_campaigns_preview_audience",
+      "ok": true,
+      "detail": "error:not_found"
+    },
+    {
+      "step": "call mikxx_leads_list",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_crm_pipeline",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "call mikxx_ads_get_budget",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "step": "narrow token granted only brand.read",
+      "ok": true,
+      "detail": "brand.read"
+    },
+    {
+      "step": "narrow token: in-scope tool works",
+      "ok": true
+    },
+    {
+      "step": "narrow token: out-of-scope tool refused",
+      "ok": true,
+      "detail": "forbidden"
+    },
+    {
+      "step": "invalid token → 401",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "step": "refresh token rotates",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "step": "old refresh token rejected after rotation",
+      "ok": true,
+      "detail": "400"
+    },
+    {
+      "step": "access token refused after its grant is revoked",
+      "ok": true,
+      "detail": "401"
+    }
+  ]
+}

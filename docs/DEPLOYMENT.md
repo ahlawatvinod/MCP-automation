@@ -17,6 +17,9 @@ The hostnames are proposals until the owner confirms the domain and creates DNS 
 For each environment create an **A record** (public IPv4) for both hostnames pointing at that
 environment's server. Claude's servers cannot reach IPv6-only or private addresses, and Caddy
 needs the records to obtain certificates. `deploy/deploy.sh preflight` checks them.
+The `mikxx.com` zone is on Cloudflare: set these records to **DNS only** (grey cloud). Caddy
+needs direct connections for certificates, and Cloudflare's proxy cuts requests at 100 s, while
+MCP tool calls may run up to 250 s. Exact records and server size for staging: docs/STAGING.md.
 
 ## 2. Configure
 ```bash
@@ -47,6 +50,12 @@ external HTTPS checks of `/healthz` on both hosts. On any failure it rolls back 
 version automatically. History: `.deploy/<env>.history`.
 
 Production is the same command with `production`.
+
+After the first superadmin exists (§6), run the end-to-end check (Claude's OAuth sequence, all
+MCP tools listed, every read-only tool called, scope and revocation checks; nothing is sent):
+```bash
+AUTOMATION_URL=https://automation-staging.mikxx.com MCP_URL=https://mcp-staging.mikxx.com/mcp SMOKE_EMAIL=<email> SMOKE_PASSWORD=<password> SMOKE_BRAND_SLUG=mikxx npm run staging:smoke
+```
 
 ## 4. Services, health checks and limits
 

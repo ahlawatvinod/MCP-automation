@@ -23,7 +23,7 @@ Work on these items is built and waiting; nothing below was guessed or activated
 
 | # | Needed | Current default (until decided) | Where |
 |---|---|---|---|
-| 15 | Domain names: `automation.mikxx.com`, `mcp.mikxx.com`, staging `automation-staging.` / `mcp-staging.mikxx.com`; IPv4 A records | proposals only; preflight refuses without DNS | deploy/env/README.md |
+| 15 | Domain names: `automation.mikxx.com`, `mcp.mikxx.com`, staging `automation-staging.` / `mcp-staging.mikxx.com`; IPv4 A records (Cloudflare, DNS only) and a staging server | checked 2026-12-17: all four names have no record; no staging server yet. Staging rehearsal passed 45/45 locally | docs/STAGING.md |
 | 16 | Off-site backup location and alert destination (`ALERT_WEBHOOK_URL`, e.g. a Slack incoming webhook) | local `backups/` only; alerts logged only | DEPLOYMENT §11–12 |
 | 17 | `POST /v1/admin/users` with `is_superadmin: true` still creates a superadmin directly (bypasses `superadmin.grant`) | kept as is (bootstrap path); recommend routing through approval once two superadmins exist | SECURITY known limits |
 | 18 | WhatsApp: allow a customer-requested authentication (OTP) template after STOP? Send a confirmation after STOP/START? Accept START as marketing opt-in? | refused / none sent / accepted with the message as evidence | docs/WHATSAPP.md |

@@ -43,7 +43,7 @@ docker compose up -d --build
 
 Create the first superadmin with the seed command in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) §6, then open **Setup** in the dashboard ([docs/SETUP-WIZARD.md](docs/SETUP-WIZARD.md)).
 
-The dashboard and API are served by Caddy on the hosts set in `.env`. Full steps, DNS, backups and the launch checklist are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The dashboard and API are served by Caddy on the hosts set in `.env`. Full steps, DNS, backups and the launch checklist are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md); staging status and the DNS records still to create: [docs/STAGING.md](docs/STAGING.md).
 
 ## Connect Claude
 
