@@ -33,6 +33,59 @@ export interface MetaGateway {
   getLead(creds: MetaCredentials, leadId: string): Promise<{ id: string; created_time: string; field_data: { name: string; values: string[] }[]; form_id?: string }>;
   /** Cheap authenticated call used by integration tests: GET /me or /debug_token. */
   whoAmI(creds: MetaCredentials): Promise<{ id: string; name?: string }>;
+
+  // --- Read-only account health, permissions and insights (phase 16) ---------------------
+  /** GET /me/permissions (+ /debug_token when an app token is given): what the token may do. */
+  inspectToken(creds: MetaCredentials, appAccessToken?: string): Promise<MetaTokenInfo>;
+  /** Current details of one connected asset (name, status, review state, limits). Read-only. */
+  getAssetInfo(creds: MetaCredentials, kind: MetaAssetKind, externalId: string): Promise<MetaAssetInfo>;
+  /** Daily ad insights per campaign for an ad account (act_ prefix added by the gateway). Read-only. */
+  getAdInsightsDaily(creds: MetaCredentials, adAccountId: string, since: string, until: string): Promise<MetaAdInsightRow[]>;
+  /** Page insights (daily). Read-only. */
+  getPageInsights(creds: MetaCredentials, pageId: string, metrics: string[], since: string, until: string): Promise<MetaInsightPoint[]>;
+  /** Instagram professional account insights (daily). Read-only. */
+  getInstagramInsights(creds: MetaCredentials, igUserId: string, metrics: string[], since: string, until: string): Promise<MetaInsightPoint[]>;
+  /** GET /{app-id} with the app access token: proves the app id + secret pair is valid. */
+  verifyApp(appId: string, appSecret: string): Promise<{ id: string; name: string }>;
+  /** WRITE: POST /{page-id}/subscribed_apps. Callers must hold an executed approval. */
+  subscribePageWebhooks(creds: MetaCredentials, pageId: string, fields: string[]): Promise<{ success: boolean }>;
+}
+
+export type MetaAssetKind = "waba" | "whatsapp_phone" | "facebook_page" | "instagram_account" | "ad_account" | "lead_form" | "business";
+
+export interface MetaTokenInfo {
+  valid: boolean;
+  granted: string[];
+  declined: string[];
+  expiresAt: string | null; // ISO; null = never expires (system user token) or unknown
+  type: string | null; // USER, PAGE, SYSTEM_USER, APP ... when debug_token was available
+  appId: string | null;
+}
+
+export interface MetaAssetInfo {
+  id: string;
+  name: string | null;
+  /** Normalised health: ok, restricted (limited but usable), disabled (unusable), unknown. */
+  health: "ok" | "restricted" | "disabled" | "unknown";
+  /** Provider fields worth showing (status codes, quality rating, currency, spend cap...). No tokens. */
+  fields: Record<string, unknown>;
+}
+
+export interface MetaAdInsightRow {
+  campaignId: string | null;
+  campaignName: string | null;
+  day: string; // YYYY-MM-DD in the ad account's timezone
+  currency: string;
+  spendMinor: number; // minor units (paise, cents)
+  impressions: number;
+  clicks: number;
+  leads: number;
+}
+
+export interface MetaInsightPoint {
+  metric: string;
+  day: string; // YYYY-MM-DD
+  value: number;
 }
 
 export interface SupportReplyInput {

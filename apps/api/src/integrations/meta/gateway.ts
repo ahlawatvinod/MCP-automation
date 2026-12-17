@@ -1,4 +1,4 @@
-import type { MetaCredentials, MetaGateway, WhatsAppSendInput } from "../../deps.ts";
+import type { MetaAdInsightRow, MetaAssetInfo, MetaAssetKind, MetaCredentials, MetaGateway, MetaInsightPoint, MetaTokenInfo, WhatsAppSendInput } from "../../deps.ts";
 
 /**
  * Real Meta Graph API client (WhatsApp Cloud API, Pages, Instagram, Marketing API, Lead Ads).
@@ -223,4 +223,32 @@ export class GraphMetaGateway implements MetaGateway {
   async whoAmI(creds: MetaCredentials) {
     return this.client.request<{ id: string; name?: string }>("GET", "me", creds.accessToken, undefined, { fields: "id,name" });
   }
+
+  // Phase 16 read-only methods: contract in deps.ts. Real Graph calls are implemented below
+  // by the Meta sync work; until then they fail loudly instead of pretending.
+  async inspectToken(_creds: MetaCredentials, _appAccessToken?: string): Promise<MetaTokenInfo> {
+    throw notImplemented("inspectToken");
+  }
+  async getAssetInfo(_creds: MetaCredentials, _kind: MetaAssetKind, _externalId: string): Promise<MetaAssetInfo> {
+    throw notImplemented("getAssetInfo");
+  }
+  async getAdInsightsDaily(_creds: MetaCredentials, _adAccountId: string, _since: string, _until: string): Promise<MetaAdInsightRow[]> {
+    throw notImplemented("getAdInsightsDaily");
+  }
+  async getPageInsights(_creds: MetaCredentials, _pageId: string, _metrics: string[], _since: string, _until: string): Promise<MetaInsightPoint[]> {
+    throw notImplemented("getPageInsights");
+  }
+  async getInstagramInsights(_creds: MetaCredentials, _igUserId: string, _metrics: string[], _since: string, _until: string): Promise<MetaInsightPoint[]> {
+    throw notImplemented("getInstagramInsights");
+  }
+  async verifyApp(_appId: string, _appSecret: string): Promise<{ id: string; name: string }> {
+    throw notImplemented("verifyApp");
+  }
+  async subscribePageWebhooks(_creds: MetaCredentials, _pageId: string, _fields: string[]): Promise<{ success: boolean }> {
+    throw notImplemented("subscribePageWebhooks");
+  }
+}
+
+function notImplemented(method: string): GraphApiError {
+  return new GraphApiError(`MetaGateway.${method} is not implemented yet`, 0, null, null, null, false, "invalid_request");
 }

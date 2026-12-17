@@ -5,7 +5,7 @@ import { hashPassword } from "@mikxx/core";
 import { buildApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { Db } from "../../apps/api/src/db.ts";
-import type { Deps, MetaGateway, SupportAI, SupportReply } from "../../apps/api/src/deps.ts";
+import type { Deps, MetaAdInsightRow, MetaAssetInfo, MetaGateway, MetaInsightPoint, MetaTokenInfo, SupportAI, SupportReply } from "../../apps/api/src/deps.ts";
 import { MemoryJobQueue } from "../../apps/api/src/queues.ts";
 
 export const OWNER_URL = process.env.TEST_DATABASE_OWNER_URL ?? "postgres://mikxx_owner:dev_owner_pw@localhost:5432/mikxx_test";
@@ -36,6 +36,20 @@ export class FakeMetaGateway implements MetaGateway {
     return this.rec("getLead", a, { id: String(a[1]), created_time: new Date().toISOString(), field_data: [{ name: "full_name", values: ["Test Lead"] }, { name: "phone_number", values: ["+919811111111"] }] });
   }
   whoAmI(...a: Parameters<MetaGateway["whoAmI"]>) { return this.rec("whoAmI", a, { id: "fake-user" }); }
+
+  // Phase 16 read-only fakes. Tests may override fields on these before a call.
+  tokenInfo: MetaTokenInfo = { valid: true, granted: ["whatsapp_business_messaging", "whatsapp_business_management", "pages_read_engagement", "pages_manage_metadata", "instagram_basic", "instagram_manage_insights", "ads_read", "read_insights", "leads_retrieval", "business_management"], declined: [], expiresAt: null, type: "SYSTEM_USER", appId: "fake-app" };
+  adInsights: MetaAdInsightRow[] = [];
+  insightPoints: MetaInsightPoint[] = [];
+  inspectToken(...a: Parameters<MetaGateway["inspectToken"]>) { return this.rec("inspectToken", a, this.tokenInfo); }
+  getAssetInfo(...a: Parameters<MetaGateway["getAssetInfo"]>) {
+    return this.rec<MetaAssetInfo>("getAssetInfo", a, { id: a[2], name: `Fake ${a[1]} ${a[2]}`, health: "ok", fields: { kind: a[1] } });
+  }
+  getAdInsightsDaily(...a: Parameters<MetaGateway["getAdInsightsDaily"]>) { return this.rec("getAdInsightsDaily", a, this.adInsights); }
+  getPageInsights(...a: Parameters<MetaGateway["getPageInsights"]>) { return this.rec("getPageInsights", a, this.insightPoints); }
+  getInstagramInsights(...a: Parameters<MetaGateway["getInstagramInsights"]>) { return this.rec("getInstagramInsights", a, this.insightPoints); }
+  verifyApp(...a: Parameters<MetaGateway["verifyApp"]>) { return this.rec("verifyApp", a, { id: a[0], name: "Fake app" }); }
+  subscribePageWebhooks(...a: Parameters<MetaGateway["subscribePageWebhooks"]>) { return this.rec("subscribePageWebhooks", a, { success: true }); }
 }
 
 /** Scripted AI for tests: returns the queued replies in order. */
