@@ -72,6 +72,12 @@ interface DashItem {
 }
 
 export default async function customWorkflowRoutes(app: FastifyInstance): Promise<void> {
+  // Open live streams; ended on shutdown so a deploy or restart is not held up by connected browsers.
+  const streams = new Set<() => void>();
+  app.addHook("preClose", async () => {
+    for (const stop of [...streams]) stop();
+  });
+
   const { deps } = app;
   const { db } = deps;
 
@@ -325,11 +331,15 @@ export default async function customWorkflowRoutes(app: FastifyInstance): Promis
       const t = setInterval(send, 3000);
       // Close after 10 minutes; the browser reconnects (and re-authenticates).
       const end = setTimeout(() => res.end(), 10 * 60_000);
-      req.raw.on("close", () => {
+      const stop = () => {
         closed = true;
         clearInterval(t);
         clearTimeout(end);
-      });
+        streams.delete(stop);
+        if (!res.writableEnded) res.end();
+      };
+      streams.add(stop);
+      req.raw.on("close", stop);
     });
   });
 }

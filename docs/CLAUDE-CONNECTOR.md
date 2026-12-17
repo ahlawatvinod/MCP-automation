@@ -1,7 +1,8 @@
 # Claude connector (claude.ai, Claude Desktop, Claude Code)
 
 Mikxx exposes one remote MCP endpoint, `https://mcp.mikxx.com/mcp` (staging:
-`https://mcp-staging.mikxx.com/mcp`), Streamable HTTP, stateless, JSON responses, 44 tools.
+`https://mcp-staging.mikxx.com/mcp`), Streamable HTTP, stateless, JSON responses, 52 tools (listed live in the dashboard under
+**MCP tools**, and in docs/MCP-TOOLS.md).
 It accepts two kinds of credentials. Both reach the API with the same brand isolation, scope
 checks, policy gates and approval queue as the dashboard; neither can approve anything.
 
@@ -59,6 +60,20 @@ same discovery check.
    once for the org; each member then connects with their own Mikxx account.
 
 To connect a second brand, add the connector again (one connection = one brand).
+
+Staging: dashboard `https://automation-staging.mikxx.com`, connector URL
+`https://mcp-staging.mikxx.com/mcp`. The **MCP tools** page shows the URL with a copy button.
+
+### What Claude can do once connected
+
+- Discover tools (`tools/list`); each tool states the scope it needs and the approvals it can create.
+- Read and manage workflows: list the workflow dashboard, create and edit custom workflows,
+  request enabling (approval by another person), run enabled workflows, read runs. Workflows
+  created this way show up in the dashboard immediately with creator, time, version and audit
+  history (docs/CUSTOM-WORKFLOWS.md).
+- CRM (contacts, leads, pipeline), conversations and escalations, integration status, reports.
+- Anything sensitive (sending, campaigns, publishing, ads, budget, enabling) becomes a request in
+  **Approvals**; no tool can approve, store credentials, toggle live mode or issue keys.
 
 ### claude.ai with a static key
 

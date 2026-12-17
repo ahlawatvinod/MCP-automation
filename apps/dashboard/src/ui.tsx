@@ -125,6 +125,7 @@ const STATUS_TONE: Record<string, "ok" | "warn" | "danger" | "info" | "accent" |
   succeeded: "ok", awaiting_approval: "warn", created_paused: "info", active: "ok",
   new: undefined, qualified: "info", won: "ok", lost: "danger", customer: "ok",
   proposed: undefined, built: "accent", imported: "info", sandbox_tested: "info",
+  enabled: "ok", archived: undefined, verified: "ok", connected: "info", error: "danger",
 };
 export function Status({ value }: { value: string | null | undefined }) {
   const v = value ?? "none";

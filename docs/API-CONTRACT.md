@@ -110,6 +110,7 @@ Conventions
 | POST | /v1/brands/{brandId}/workflow-runs/{id}/retry | workflows.run | failed/blocked/cancelled only; same input + `retry_of` |
 | POST | /v1/brands/{brandId}/workflow-runs/{id}/approval-request | engine of that run | custom workflow approval step → 202 `workflow.step_approval` |
 | GET | /v1/connectors | signed-in | connector registry (implemented and pending) |
+| GET | /v1/mcp/tools | signed-in | MCP tool registry: scope, approval actions, input schema, endpoint |
 | GET | /v1/brands/{brandId}/integration-center | brand.read | status per connector: not_configured, pending, connected, verified, expired, error, disabled |
 | POST | /v1/brands/{brandId}/integrations/{provider}/disconnect | credentials.manage (people) | switch off and delete stored credentials |
 | POST | /v1/brands/{brandId}/integrations/{provider}/webhook-test | integrations.manage | local self-test of /webhooks/meta (handshake, signatures) |

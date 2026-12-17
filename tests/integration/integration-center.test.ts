@@ -127,4 +127,19 @@ describe("integration center", () => {
     expect(centerStatus({ ...base, activation_state: "disabled" })).toBe("disabled");
     expect(centerStatus({ ...base, token_expires_at: new Date(Date.now() - 1).toISOString() })).toBe("expired");
   });
+
+  it("lists the MCP server's real tool registry for the dashboard", async () => {
+    const r = await api("GET", "/v1/mcp/tools", admin.token);
+    expect(r.statusCode).toBe(200);
+    const body = r.json();
+    expect(body.count).toBe(52);
+    expect(body.items).toHaveLength(52);
+    expect(body.endpoint).toMatch(/\/mcp$/);
+    const create = body.items.find((t: { name: string }) => t.name === "mikxx_custom_workflow_create");
+    expect(create).toMatchObject({ scope: "workflows.manage", kind: "write" });
+    const enable = body.items.find((t: { name: string }) => t.name === "mikxx_custom_workflow_request_enable");
+    expect(enable.approval_actions).toContain("custom_workflow.enable");
+    for (const t of body.items) expect(Object.keys(t).sort()).toEqual(["approval_actions", "area", "description", "input", "kind", "name", "scope", "title"]);
+    expect((await h.app.inject({ method: "GET", url: "/v1/mcp/tools" })).statusCode).toBe(401);
+  });
 });

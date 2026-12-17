@@ -85,7 +85,7 @@ If free RAM is under 2 GB, deploy when nothing else is building.
 ```bash
 AUTOMATION_URL=https://automation-staging.mikxx.com MCP_URL=https://mcp-staging.mikxx.com/mcp SMOKE_EMAIL='you@example.com' SMOKE_PASSWORD='…' SMOKE_BRAND_SLUG=mikxx MIKXX_WRITE_REPORTS=1 npm run staging:smoke
 ```
-Expect **45/45**: Claude's OAuth sequence, 44 tools listed, 21 read-only tools called,
+Expect **49/49**: Claude's OAuth sequence, 52 tools listed, 25 read-only tools called,
 scope refusal, refresh rotation, revocation. Then the two-person approval:
 ```bash
 AUTOMATION_URL=https://automation-staging.mikxx.com SMOKE_EMAIL='you@example.com' SMOKE_PASSWORD='…' SMOKE_BRAND_SLUG=mikxx SMOKE_BOOTSTRAP_REQUESTER=1 npm run staging:approval
@@ -96,6 +96,18 @@ switched off again. The script creates the brand-admin account `staging-requeste
 
 Finally add the connector in Claude: **Settings → Connectors → Add custom connector** →
 `https://mcp-staging.mikxx.com/mcp` → sign in → choose the brand and scopes.
+
+## 6. Redeploy after an update (staging only)
+
+1. Coolify → the staging application (not `comms-mcp`, not any other app) → **Redeploy**.
+   It pulls the newest commit of `main`, rebuilds, and the `migrate` service applies new
+   database migrations before the API starts (this release adds `0012_custom_workflows`).
+2. Open `https://automation-staging.mikxx.com` → **Workflows**: 136 catalog workflows, no custom
+   ones yet; **Integrations**: 4 built connectors *Not configured*, 18 *Pending*.
+3. Re-run §5. Expect **49/49** and **18/18**.
+
+Nothing in a redeploy enables live sending, publishing or ad spend: those stay behind live mode
+and the approval queue.
 
 ## Internal services and ports
 

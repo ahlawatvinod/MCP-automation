@@ -35,6 +35,9 @@ Work on these items is built and waiting; nothing below was guessed or activated
 | 24 | Pilot go-live sign-off (`pilot_go_live`) and the cohort plan for other brands | pilot stays dry-run | docs/PILOT-AND-ROLLOUT.md |
 | 25 | Should superadmins still apply these directly, without a second person: enable a workflow, set a brand role, issue an API key? Everyone else goes through an approval decided by someone else | kept (audited as `superadmin_enable` etc.); the staging approval check uses a brand admin as requester. Recommendation: require approval for superadmins too once two superadmins exist | `apps/api/src/services/workflows.ts`, `routes/brands.ts` |
 | 26 | Production MCP hostname: `mcp.mikxx.com` is already assigned in Coolify to the separate `comms-mcp` app (Hostinger mail/WhatsApp MCP) | not used by this platform; pick another name for production, e.g. `mcp-automation.mikxx.com` | docs/COOLIFY.md |
+| 27 | Custom workflows: the superadmin enabling a custom workflow from the dashboard applies directly (same rule as #25); MCP clients and brand admins always need another person | kept consistent with #25 | `apps/api/src/services/custom-workflows.ts` |
+| 28 | Which pending connectors to build next (Gmail, Calendar, Drive, Sheets, Google Ads/Analytics, YouTube, SMTP/Hostinger, Telegram, LinkedIn, Razorpay, Stripe, SMS, CRM, website APIs, custom webhooks) and test accounts for each | all shown as Pending; none can be connected | docs/INTEGRATION-SETUP.md |
+| 29 | Re-verify Graph API version (`v24.0`) and permission names against current Meta documentation before the first live test (developers.facebook.com is not reachable from the build environment) | sandbox only | docs/INTEGRATION-SETUP.md |
 
 ## Credentials needed for live verification (none are available in this build environment)
 

@@ -1,92 +1,196 @@
-import { Activity, GitBranch, History, Layers, Play, RefreshCw, Save, Search, Settings2, ShieldCheck, Workflow } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Activity, CheckCircle2, CircleDashed, GitBranch, History, Layers, Loader2, PauseCircle, Play, Plus, RefreshCw, Save, Search, Settings2, ShieldCheck, Sparkles, Workflow, XCircle } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { b, get, post, put } from "../api.ts";
+import { useLive } from "../live.ts";
 import { can, useBrand, useSession } from "../session.tsx";
-import { Button, Card, Chip, Drawer, Empty, Field, IconButton, LoadState, Seg, Select, Status, Switch, TextArea, fmtDate, useAction, useLoad } from "../ui.tsx";
+import { Button, Chip, Drawer, Empty, Field, IconButton, LoadState, Seg, Select, Status, Switch, TextArea, fmtDate, useAction, useLoad } from "../ui.tsx";
+import { ACTIVITY_TONE, FlowDiagram, catalogNodes, fmtDuration, triggerText } from "./wf.tsx";
 
-const PHASES = Array.from({ length: 17 }, (_, i) => String(i + 1));
+interface DashItem {
+  id: string;
+  kind: "workflow" | "subworkflow" | "custom";
+  name: string;
+  category: string;
+  version: string;
+  trigger: unknown;
+  integrations: string[];
+  requires_approval: boolean;
+  status: string;
+  activity: string | null;
+  last_run_at: string | null;
+  last_run_status: string | null;
+  last_duration_ms: number | null;
+  runs_7d: number;
+  failures_7d: number;
+  created_via: string | null;
+  updated_at: string | null;
+}
+interface Dash {
+  counts: { total: number; catalog: number; custom: number; by_status: Record<string, number>; by_activity: Record<string, number> };
+  items: DashItem[];
+}
+
+const COUNTERS: { key: string; label: string; icon: LucideIcon; tone?: string }[] = [
+  { key: "", label: "All", icon: Workflow },
+  { key: "enabled", label: "Enabled", icon: CheckCircle2, tone: "ok" },
+  { key: "pending_approval", label: "Pending approval", icon: ShieldCheck, tone: "warn" },
+  { key: "draft", label: "Draft", icon: CircleDashed },
+  { key: "disabled", label: "Disabled", icon: PauseCircle },
+  { key: "running", label: "Running", icon: Loader2, tone: "info" },
+  { key: "succeeded", label: "Successful", icon: CheckCircle2, tone: "ok" },
+  { key: "failed", label: "Failed", icon: XCircle, tone: "danger" },
+];
+const INTEGRATIONS = ["internal", "whatsapp", "meta_graph", "meta_marketing", "anthropic"];
 
 export function WorkflowsPage() {
   const brandId = useBrand();
-  const { me } = useSession();
-  const [view, setView] = useState<"catalog" | "runs">("catalog");
-  const [phase, setPhase] = useState("");
+  const { me, role } = useSession();
+  const nav = useNavigate();
+  const [kind, setKind] = useState<"all" | "catalog" | "custom">("all");
+  const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
+  const [integration, setIntegration] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const { run, busy } = useAction();
-  const list = useLoad(() => get<{ items: any[] }>(`/v1/workflows?${phase ? `phase=${phase}&` : ""}${category ? `category=${category}` : ""}`), [phase, category]);
-  const all = useLoad(() => get<{ items: any[] }>("/v1/workflows"), []);
-  const categories = useMemo(() => Array.from(new Set((all.data?.items ?? []).map((w) => w.category).filter(Boolean))).sort(), [all.data]);
-  const items = (list.data?.items ?? []).filter((w) => !q || `${w.id} ${w.name} ${w.description ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const { counters, connected } = useLive(brandId);
+  const dash = useLoad(brandId ? () => get<Dash>(b(brandId, "/workflow-dashboard")) : null, [brandId]);
+  // Refresh when the live stream reports a change (runs started/finished, workflows created via MCP).
+  useEffect(() => {
+    if (counters?.changed_at) dash.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counters?.changed_at]);
+
+  const all = dash.data?.items ?? [];
+  const categories = useMemo(() => Array.from(new Set(all.map((w) => w.category).filter(Boolean))).sort(), [all]);
+  const c = dash.data?.counts;
+  const countOf = (k: string) => (!c ? "—" : k === "" ? c.total : (c.by_status[k] ?? c.by_activity[k] ?? 0));
+  const needle = q.trim().toLowerCase();
+  const items = all.filter(
+    (w) =>
+      (kind === "all" || (kind === "custom" ? w.kind === "custom" : w.kind !== "custom")) &&
+      (!status || w.status === status || w.activity === status) &&
+      (!category || w.category === category) &&
+      (!integration || w.integrations.includes(integration)) &&
+      (!needle || `${w.id} ${w.name} ${w.category}`.toLowerCase().includes(needle)),
+  );
 
   return (
     <div className="page">
       <div className="row">
         <h1 style={{ flex: 1 }}>Workflows</h1>
+        <span className={`dot ${connected ? "ok pulse" : ""}`} title={connected ? "Live" : "Offline"} aria-label={connected ? "Live updates on" : "Live updates off"} />
+        <Link to="/runs" className="icon-btn" aria-label="Execution history" data-tip="Execution history">
+          <Activity size={18} aria-hidden />
+        </Link>
+        {me?.is_superadmin && <IconButton icon={RefreshCw} label="Sync catalog" disabled={busy} onClick={async () => (await run(() => post("/v1/admin/workflows/sync"), "Synced")) && dash.reload()} />}
+        {can(role, "write") && (
+          <Link to="/workflows/new" className="btn primary">
+            <Plus size={16} aria-hidden />
+            New
+          </Link>
+        )}
+      </div>
+      <div className="counters">
+        {COUNTERS.map((k) => (
+          <button key={k.key || "all"} type="button" className={`counter ${status === k.key ? "on" : ""}`} onClick={() => setStatus(k.key)} aria-pressed={status === k.key}>
+            <span className="v">{countOf(k.key)}</span>
+            <span className="k">
+              <k.icon size={13} aria-hidden color={k.tone ? `var(--${k.tone})` : undefined} />
+              {k.label}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <Field label="Search" icon={Search} compact value={q} onChange={(e) => setQ(e.target.value)} />
         <Seg
-          label="View"
-          value={view}
-          onChange={setView}
+          label="Source"
+          value={kind}
+          onChange={setKind}
           options={[
-            { value: "catalog", label: "Catalog", icon: Layers },
-            { value: "runs", label: "Runs", icon: Activity },
+            { value: "all", label: "All", icon: Layers },
+            { value: "catalog", label: "Catalog", icon: Workflow },
+            { value: "custom", label: "Custom", icon: Sparkles },
           ]}
         />
-        {me?.is_superadmin && <IconButton icon={RefreshCw} label="Sync catalog" disabled={busy} onClick={async () => (await run(() => post("/v1/admin/workflows/sync"), "Synced")) && (list.reload(), all.reload())} />}
+        <Select label="Category" compact value={category} onChange={(e) => setCategory(e.target.value)} options={[{ value: "", label: "All" }, ...categories.map((x) => ({ value: x, label: x.replace(/_/g, " ") }))]} />
+        <Select label="Integration" compact value={integration} onChange={(e) => setIntegration(e.target.value)} options={[{ value: "", label: "All" }, ...INTEGRATIONS.map((x) => ({ value: x, label: x.replace(/_/g, " ") }))]} />
+        <span className="faint" style={{ marginLeft: "auto" }}>
+          {items.length} / {c?.total ?? "—"}
+          {c ? ` · ${c.catalog} catalog · ${c.custom} custom` : ""}
+        </span>
       </div>
-      {view === "runs" ? (
-        <Runs brandId={brandId} />
-      ) : (
-        <>
-          <div className="row">
-            <Field label="Search" icon={Search} compact value={q} onChange={(e) => setQ(e.target.value)} />
-            <Select label="Phase" compact value={phase} onChange={(e) => setPhase(e.target.value)} options={["", ...PHASES]} />
-            <Select label="Category" compact value={category} onChange={(e) => setCategory(e.target.value)} options={[{ value: "", label: "All" }, ...categories.map((c) => ({ value: c, label: c.replace(/_/g, " ") }))]} />
-            <span className="faint" style={{ marginLeft: "auto" }}>
-              {items.length} / {all.data?.items.length ?? "—"}
-            </span>
-          </div>
-          <LoadState loading={list.loading} error={list.error}>
-            {items.length ? (
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Phase</th>
-                    <th>Category</th>
-                    <th>Deps</th>
-                    <th>Build</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((w) => (
-                    <tr key={w.id} className="click" tabIndex={0} onClick={() => setOpen(w.id)} onKeyDown={(e) => e.key === "Enter" && setOpen(w.id)}>
-                      <td className="mono">{w.id}</td>
-                      <td>
-                        <div style={{ fontWeight: 550 }}>{w.name}</div>
-                        <div className="faint">{w.trigger?.type ?? w.kind}</div>
-                      </td>
-                      <td>{w.phase}</td>
-                      <td className="faint">{String(w.category ?? "").replace(/_/g, " ")}</td>
-                      <td>{w.depends_on?.length ?? 0}</td>
-                      <td>
-                        <div className="row" style={{ flexWrap: "nowrap" }}>
-                          <Status value={w.build_status ?? "proposed"} />
-                          {w.requires_approval && <ShieldCheck size={14} color="var(--warn)" aria-label="Approval-gated" />}
+      <LoadState loading={dash.loading && !dash.data} error={dash.error}>
+        {items.length ? (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Integrations</th>
+                <th>Status</th>
+                <th>Last run</th>
+                <th>7 days</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((w) => {
+                const openIt = () => (w.kind === "custom" ? nav(`/workflows/${w.id}`) : setOpen(w.id));
+                return (
+                  <tr key={w.id} className="click" tabIndex={0} onClick={openIt} onKeyDown={(e) => e.key === "Enter" && openIt()}>
+                    <td className="mono">{w.id}</td>
+                    <td>
+                      <div style={{ fontWeight: 550 }}>
+                        {w.name} {w.kind === "custom" && <Sparkles size={12} color="var(--accent)" aria-label="Custom" />}
+                      </div>
+                      <div className="faint">
+                        {triggerText(w.trigger)} · {w.version}
+                        {w.created_via ? ` · via ${w.created_via}` : ""}
+                      </div>
+                    </td>
+                    <td className="faint">{String(w.category ?? "").replace(/_/g, " ")}</td>
+                    <td>
+                      <div className="row" style={{ gap: 4 }}>
+                        {w.integrations.filter((x) => x !== "internal").slice(0, 3).map((x) => (
+                          <Chip key={x}>{x.replace("meta_", "")}</Chip>
+                        ))}
+                      </div>
+                    </td>
+                    <td>
+                      <div className="row" style={{ flexWrap: "nowrap", gap: 6 }}>
+                        <Status value={w.status} />
+                        {w.requires_approval && <ShieldCheck size={14} color="var(--warn)" aria-label="Has approval step" />}
+                      </div>
+                    </td>
+                    <td>
+                      {w.last_run_at ? (
+                        <div className="row" style={{ flexWrap: "nowrap", gap: 6 }}>
+                          <span className={`dot ${ACTIVITY_TONE[w.activity ?? ""] ?? ""} ${w.activity === "running" ? "pulse" : ""}`} aria-hidden />
+                          <span className="faint">
+                            {fmtDate(w.last_run_at)} · {fmtDuration(w.last_duration_ms)}
+                          </span>
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <Empty icon={Workflow} text="No workflows" />
-            )}
-          </LoadState>
-        </>
-      )}
+                      ) : (
+                        <span className="faint">—</span>
+                      )}
+                    </td>
+                    <td className="faint">
+                      {w.runs_7d}
+                      {w.failures_7d > 0 && <span style={{ color: "var(--danger)" }}> · {w.failures_7d}✕</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <Empty icon={Workflow} text="No workflows" />
+        )}
+      </LoadState>
       <WorkflowDrawer brandId={brandId} id={open} onClose={() => setOpen(null)} />
     </div>
   );
@@ -111,7 +215,7 @@ function Tags({ label, values, icon }: { label: string; values?: string[]; icon?
 }
 
 function WorkflowDrawer({ brandId, id, onClose }: { brandId: string; id: string | null; onClose: () => void }) {
-  const [tab, setTab] = useState<"spec" | "config" | "history">("spec");
+  const [tab, setTab] = useState<"diagram" | "spec" | "config" | "history">("diagram");
   const w = useLoad(id ? () => get<any>(`/v1/workflows/${id}`) : null, [id]);
   const spec = w.data?.spec ?? w.data;
   const closure: any[] = w.data?.dependencies ?? w.data?.closure ?? [];
@@ -120,7 +224,7 @@ function WorkflowDrawer({ brandId, id, onClose }: { brandId: string; id: string 
     <Drawer
       open={!!id}
       onClose={() => {
-        setTab("spec");
+        setTab("diagram");
         onClose();
       }}
       title={
@@ -138,12 +242,14 @@ function WorkflowDrawer({ brandId, id, onClose }: { brandId: string; id: string 
         value={tab}
         onChange={setTab}
         options={[
+          { value: "diagram", label: "Diagram", icon: GitBranch },
           { value: "spec", label: "Spec", icon: Layers },
           { value: "config", label: "Config", icon: Settings2 },
           { value: "history", label: "History", icon: History },
         ]}
       />
       <LoadState loading={w.loading} error={w.error}>
+        {spec && tab === "diagram" && <FlowDiagram nodes={catalogNodes(spec)} />}
         {spec && tab === "spec" && (
           <>
             <div className="row">
@@ -287,44 +393,3 @@ function ConfigHistory({ brandId, id }: { brandId: string; id: string }) {
   );
 }
 
-function Runs({ brandId }: { brandId: string }) {
-  const [status, setStatus] = useState("");
-  const r = useLoad(() => get<{ items: any[] }>(b(brandId, `/workflow-runs?limit=100${status ? `&status=${status}` : ""}`)), [brandId, status]);
-  return (
-    <>
-      <div className="row">
-        <Select label="Status" compact value={status} onChange={(e) => setStatus(e.target.value)} options={["", "queued", "running", "succeeded", "failed", "blocked", "awaiting_approval", "waiting", "cancelled"]} />
-      </div>
-      <LoadState loading={r.loading} error={r.error}>
-        {r.data?.items.length ? (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Workflow</th>
-                <th>Trigger</th>
-                <th>Started</th>
-                <th>Finished</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.data.items.map((x) => (
-                <tr key={x.id}>
-                  <td className="mono">{x.workflow_id}</td>
-                  <td className="faint">{x.trigger}</td>
-                  <td className="faint">{fmtDate(x.started_at ?? x.created_at)}</td>
-                  <td className="faint">{fmtDate(x.finished_at)}</td>
-                  <td>
-                    <Status value={x.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <Empty icon={Play} text="No runs" />
-        )}
-      </LoadState>
-    </>
-  );
-}

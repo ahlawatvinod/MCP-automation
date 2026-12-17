@@ -2,6 +2,8 @@
 
 > **Current plan (2026-12-17): deploy on the existing Coolify server — see docs/COOLIFY.md.**
 > This file covers the dedicated-server option and its rehearsal evidence.
+> Counts below (45 checks, 44 tools) are from that rehearsal. The current release has 52 tools,
+> so the smoke run now has 49 checks (docs/COOLIFY.md §5–§6).
 
 Status on 2026-12-17: **not deployed to a server.** The full staging stack, built from a fresh
 GitHub clone of commit `0aff9ba`, passed a rehearsal inside the build container with the real

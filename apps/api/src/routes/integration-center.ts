@@ -8,6 +8,7 @@ import { CONNECTORS, centerStatus } from "../services/connectors.ts";
 import { assertProvider } from "../services/integrations.ts";
 import { webhookSecrets } from "../services/setup-items/meta-secrets.ts";
 import { integrationsOf } from "../../../../workflows/engine/custom.ts";
+import { ALL_TOOLS } from "../../../mcp/src/tools/index.ts";
 
 const ProviderParams = z.object({ brandId: z.string().uuid(), provider: z.string().regex(/^[a-z_]{2,40}$/) });
 const EXPIRY_ALERT_DAYS = 7;
@@ -54,6 +55,22 @@ export default async function integrationCenterRoutes(app: FastifyInstance): Pro
     s.addHook("preHandler", app.authenticate);
 
     s.get("/v1/connectors", { schema: doc("integrations", "Connector registry (implemented and pending)") }, async () => ({ items: CONNECTORS }));
+
+    // The MCP server's tool registry (the same definitions the server registers), for the dashboard.
+    s.get("/v1/mcp/tools", { schema: doc("integrations", "MCP tools: name, scope, approvals they can create, input schema") }, async () => ({
+      endpoint: deps.config.MCP_PUBLIC_URL,
+      count: ALL_TOOLS.length,
+      items: ALL_TOOLS.map((t) => ({
+        name: t.name,
+        title: t.title,
+        area: t.area,
+        description: t.description,
+        scope: t.scope,
+        approval_actions: t.approvalActions,
+        kind: t.annotations.readOnlyHint ? "read" : t.annotations.openWorldHint ? "outbound" : t.approvalActions.length ? "request" : "write",
+        input: z.toJSONSchema(t.input, { io: "input", unrepresentable: "any" }),
+      })),
+    }));
 
     s.get("/v1/brands/:brandId/integration-center", { schema: doc("integrations", "Every connector with genuine status, scopes, token expiry, webhooks, usage and dependent workflows", { params: BrandParams }) }, async (req) => {
       const { brandId } = parse(BrandParams, req.params);
