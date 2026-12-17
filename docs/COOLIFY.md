@@ -118,6 +118,31 @@ Finally add the connector in Claude: **Settings → Connectors → Add custom co
 - No repository files are bind-mounted: Coolify resolves bind mounts from its own resource
   directory, so the init, backup and Caddy files are built into the images.
 
+## Public verification (2026-12-17, from outside the server)
+
+| Check | Result |
+|---|---|
+| DNS | `automation-staging` and `mcp-staging` A → `187.126.127.115`, no AAAA, not proxied |
+| HTTPS | Let's Encrypt certificates for both names (issued 2026-12-17, valid to 2027-03-17); HTTP → HTTPS redirect |
+| Health | `/healthz` 200 on both hosts; `/readyz`: database up, transport `dry_run`, live mode off |
+| Dashboard | 200, CSP, HSTS, `X-Frame-Options: DENY` |
+| OAuth discovery | issuer `https://automation-staging.mikxx.com`, S256, registration, revocation; protected-resource document names `https://mcp-staging.mikxx.com/mcp` |
+| MCP without credentials | 401 with `WWW-Authenticate` (resource metadata + scopes); invalid token 401; token in query string 400 |
+| OAuth without an account | client registration 201; `/oauth/authorize` → `/connect` consent page 200; consent data without sign-in 401; other resource → `invalid_target`; wrong password 401 |
+| `staging:smoke`, `staging:approval` | need a superadmin sign-in; run from the `api` container's terminal (below) |
+
+Run the signed-in checks in Coolify → the application → **Terminal** → container `api`
+(the image contains the scripts; the password is read without echo and is not saved):
+```sh
+read -r -p 'Superadmin email: ' SMOKE_EMAIL; read -r -s -p 'Password: ' SMOKE_PASSWORD; echo; export SMOKE_EMAIL SMOKE_PASSWORD
+```
+```sh
+AUTOMATION_URL=https://automation-staging.mikxx.com MCP_URL=https://mcp-staging.mikxx.com/mcp SMOKE_BRAND_SLUG=mikxx npm run -s staging:smoke
+```
+```sh
+AUTOMATION_URL=https://automation-staging.mikxx.com SMOKE_BRAND_SLUG=mikxx SMOKE_BOOTSTRAP_REQUESTER=1 npm run -s staging:approval
+```
+
 ## Rehearsal (build container, 2026-12-17)
 
 `docker-compose.coolify.yml` run as-is (minus the Coolify-only `exclude_from_hc` key) with the
