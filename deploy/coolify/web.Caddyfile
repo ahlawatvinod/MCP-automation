@@ -1,0 +1,60 @@
+# Internal router behind Coolify's proxy (Traefik), which owns ports 80/443 and certificates.
+# Listens on :80 inside the stack network only.
+{
+	auto_https off
+	admin 127.0.0.1:2019
+	servers {
+		# Keep the client address and scheme that Coolify's proxy reports.
+		trusted_proxies static private_ranges
+		protocols h1 h2c
+	}
+}
+
+:80 {
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				request>headers>X-Hub-Signature-256 delete
+				request>uri query {
+					replace code REDACTED
+					replace access_token REDACTED
+					replace hub.verify_token REDACTED
+				}
+			}
+		}
+	}
+	encode zstd gzip
+	request_body {
+		max_size 2MB
+	}
+
+	# API surface: REST, OAuth, discovery documents, webhooks, health, OpenAPI docs.
+	@api path /v1/* /oauth/* /.well-known/oauth-authorization-server* /.well-known/openid-configuration /webhooks/* /healthz /readyz /docs /docs/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	# Dashboard (static single-page app).
+	handle {
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			X-Frame-Options "DENY"
+		}
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		root * /srv/dashboard
+		try_files {path} /index.html
+		file_server
+	}
+}

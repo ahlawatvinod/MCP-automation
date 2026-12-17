@@ -131,7 +131,6 @@ function NewUser({ open, onClose, onDone }: { open: boolean; onClose: () => void
       <Field label="Email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <Field label="Password (12+)" type="password" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-      <Switch label="Superadmin" checked={f.is_superadmin} onChange={(v) => setF({ ...f, is_superadmin: v })} />
       <Button
         variant="primary"
         icon={UserPlus}

@@ -1,5 +1,8 @@
 # Deployment runbook
 
+On the existing Coolify server (no Caddy, Coolify's proxy handles HTTPS): **docs/COOLIFY.md**.
+This file covers a dedicated server with the bundled Caddy.
+
 Two environments, one Linux server each (4 vCPU / 8 GB RAM / 80 GB SSD per server is enough to
 start; staging can be smaller), Docker Engine 24+ with the Compose plugin, ports 80/443 open.
 

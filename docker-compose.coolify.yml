@@ -1,0 +1,388 @@
+# Mikxx staging on Coolify (Docker Compose build pack). See docs/COOLIFY.md.
+#
+# Differences from docker-compose.yml (the stand-alone server stack):
+#  - No Caddy on ports 80/443: Coolify's proxy terminates HTTPS. Domains are set in Coolify:
+#      web -> https://automation-staging.mikxx.com:80   (dashboard, REST API, OAuth)
+#      mcp -> https://mcp-staging.mikxx.com:8090        (remote MCP endpoint /mcp)
+#  - No `ports:` anywhere. No repository bind mounts: config files are built into the images.
+#  - Secrets are generated and stored by Coolify (SERVICE_* variables); nothing secret is in git.
+#  - OUTBOUND_TRANSPORT is fixed to dry_run in this file.
+#
+# Internal ports: web 80, api 8080, mcp 8090, postgres 5432, redis 6379.
+# Networks: `default` is the per-application network Coolify creates (its proxy joins it; other
+# Coolify applications do not). `backend` is internal-only (no internet) for postgres and redis.
+
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: deploy/coolify/postgres.Dockerfile
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mikxx
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_PGSUPER}
+      MIKXX_DB_OWNER_PASSWORD: ${SERVICE_PASSWORD_64_PGOWNER}
+      MIKXX_DB_APP_PASSWORD: ${SERVICE_PASSWORD_64_PGAPP}
+    volumes:
+      - mikxx-pgdata:/var/lib/postgresql/data
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=60", "-c", "log_min_duration_statement=1000"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mikxx"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+    shm_size: 256mb
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "1g", cpus: "1" }
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction"]
+    environment:
+      REDIS_PASSWORD: ${SERVICE_PASSWORD_64_REDIS}
+    volumes:
+      - mikxx-redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "384m", cpus: "0.5" }
+
+  # One-shot: applies db/migrations, then exits 0. Not part of Coolify's health status.
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: "no"
+    exclude_from_hc: true
+    command: ["node", "--import", "tsx", "scripts/migrate.ts"]
+    environment:
+      DATABASE_OWNER_URL: postgres://mikxx_owner:${SERVICE_PASSWORD_64_PGOWNER}@postgres:5432/mikxx
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "apps/api/src/main.ts"]
+    environment:
+      NODE_ENV: production
+      MIKXX_ENVIRONMENT: staging
+      # Safety: fixed in the file, not editable in Coolify. Nothing is ever sent to Meta.
+      OUTBOUND_TRANSPORT: dry_run
+      TZ: ${TZ:-Asia/Kolkata}
+      DATABASE_URL: postgres://mikxx_app:${SERVICE_PASSWORD_64_PGAPP}@postgres:5432/mikxx
+      REDIS_URL: redis://:${SERVICE_PASSWORD_64_REDIS}@redis:6379/0
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://automation-staging.mikxx.com}
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-https://mcp-staging.mikxx.com/mcp}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://automation-staging.mikxx.com}
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      OAUTH_EXTRA_REDIRECT_URIS: ${OAUTH_EXTRA_REDIRECT_URIS:-}
+      MIKXX_MASTER_KEY: ${SERVICE_REALBASE64_32_MASTERKEY}
+      JWT_SECRET: ${SERVICE_HEX_64_JWT}
+      JWT_TTL: ${JWT_TTL:-1h}
+      # Integrations: empty = disabled. Prefer the dashboard Setup page (encrypted vault).
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${SERVICE_HEX_32_METAVERIFY}
+      META_GRAPH_BASE_URL: https://graph.facebook.com
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v24.0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      CLAUDE_EFFORT: ${CLAUDE_EFFORT:-low}
+      AI_MIN_CONFIDENCE: ${AI_MIN_CONFIDENCE:-0.6}
+      AI_DEFAULT_MONTHLY_BUDGET_USD: ${AI_DEFAULT_MONTHLY_BUDGET_USD:-0}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/readyz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [default, backend]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "512m", cpus: "0.75" }
+
+  # Queues plus the built-in workflow engine (schedules, events, approval resumes).
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "apps/worker/src/main.ts"]
+    environment:
+      NODE_ENV: production
+      MIKXX_ENVIRONMENT: staging
+      # Safety: fixed in the file, not editable in Coolify. Nothing is ever sent to Meta.
+      OUTBOUND_TRANSPORT: dry_run
+      TZ: ${TZ:-Asia/Kolkata}
+      DATABASE_URL: postgres://mikxx_app:${SERVICE_PASSWORD_64_PGAPP}@postgres:5432/mikxx
+      REDIS_URL: redis://:${SERVICE_PASSWORD_64_REDIS}@redis:6379/0
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://automation-staging.mikxx.com}
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-https://mcp-staging.mikxx.com/mcp}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://automation-staging.mikxx.com}
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      OAUTH_EXTRA_REDIRECT_URIS: ${OAUTH_EXTRA_REDIRECT_URIS:-}
+      MIKXX_MASTER_KEY: ${SERVICE_REALBASE64_32_MASTERKEY}
+      JWT_SECRET: ${SERVICE_HEX_64_JWT}
+      JWT_TTL: ${JWT_TTL:-1h}
+      # Integrations: empty = disabled. Prefer the dashboard Setup page (encrypted vault).
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${SERVICE_HEX_32_METAVERIFY}
+      META_GRAPH_BASE_URL: https://graph.facebook.com
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v24.0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      CLAUDE_EFFORT: ${CLAUDE_EFFORT:-low}
+      AI_MIN_CONFIDENCE: ${AI_MIN_CONFIDENCE:-0.6}
+      AI_DEFAULT_MONTHLY_BUDGET_USD: ${AI_DEFAULT_MONTHLY_BUDGET_USD:-0}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+      ENGINE_ENABLED: ${ENGINE_ENABLED:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "--import", "tsx", "scripts/healthcheck-worker.ts"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks: [default, backend]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "512m", cpus: "0.75" }
+
+  # Remote MCP endpoint (Streamable HTTP). Coolify domain: https://mcp-staging.mikxx.com:8090
+  mcp:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "apps/mcp/src/http.ts"]
+    environment:
+      NODE_ENV: production
+      MIKXX_ENVIRONMENT: staging
+      # Safety: fixed in the file, not editable in Coolify. Nothing is ever sent to Meta.
+      OUTBOUND_TRANSPORT: dry_run
+      TZ: ${TZ:-Asia/Kolkata}
+      DATABASE_URL: postgres://mikxx_app:${SERVICE_PASSWORD_64_PGAPP}@postgres:5432/mikxx
+      REDIS_URL: redis://:${SERVICE_PASSWORD_64_REDIS}@redis:6379/0
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://automation-staging.mikxx.com}
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-https://mcp-staging.mikxx.com/mcp}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://automation-staging.mikxx.com}
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      OAUTH_EXTRA_REDIRECT_URIS: ${OAUTH_EXTRA_REDIRECT_URIS:-}
+      MIKXX_MASTER_KEY: ${SERVICE_REALBASE64_32_MASTERKEY}
+      JWT_SECRET: ${SERVICE_HEX_64_JWT}
+      JWT_TTL: ${JWT_TTL:-1h}
+      # Integrations: empty = disabled. Prefer the dashboard Setup page (encrypted vault).
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${SERVICE_HEX_32_METAVERIFY}
+      META_GRAPH_BASE_URL: https://graph.facebook.com
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v24.0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      CLAUDE_EFFORT: ${CLAUDE_EFFORT:-low}
+      AI_MIN_CONFIDENCE: ${AI_MIN_CONFIDENCE:-0.6}
+      AI_DEFAULT_MONTHLY_BUDGET_USD: ${AI_DEFAULT_MONTHLY_BUDGET_USD:-0}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+      MIKXX_API_URL: http://api:8080
+      MCP_PORT: "8090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [default, backend]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "384m", cpus: "0.5" }
+
+  # API, MCP, worker heartbeat, queue and backup-age checks every minute; ALERT_WEBHOOK_URL optional.
+  monitor:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    init: true
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "scripts/monitor.ts"]
+    environment:
+      NODE_ENV: production
+      MIKXX_ENVIRONMENT: staging
+      # Safety: fixed in the file, not editable in Coolify. Nothing is ever sent to Meta.
+      OUTBOUND_TRANSPORT: dry_run
+      TZ: ${TZ:-Asia/Kolkata}
+      DATABASE_URL: postgres://mikxx_app:${SERVICE_PASSWORD_64_PGAPP}@postgres:5432/mikxx
+      REDIS_URL: redis://:${SERVICE_PASSWORD_64_REDIS}@redis:6379/0
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://automation-staging.mikxx.com}
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-https://mcp-staging.mikxx.com/mcp}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://automation-staging.mikxx.com}
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      OAUTH_EXTRA_REDIRECT_URIS: ${OAUTH_EXTRA_REDIRECT_URIS:-}
+      MIKXX_MASTER_KEY: ${SERVICE_REALBASE64_32_MASTERKEY}
+      JWT_SECRET: ${SERVICE_HEX_64_JWT}
+      JWT_TTL: ${JWT_TTL:-1h}
+      # Integrations: empty = disabled. Prefer the dashboard Setup page (encrypted vault).
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      META_WEBHOOK_VERIFY_TOKEN: ${SERVICE_HEX_32_METAVERIFY}
+      META_GRAPH_BASE_URL: https://graph.facebook.com
+      META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v24.0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      CLAUDE_EFFORT: ${CLAUDE_EFFORT:-low}
+      AI_MIN_CONFIDENCE: ${AI_MIN_CONFIDENCE:-0.6}
+      AI_DEFAULT_MONTHLY_BUDGET_USD: ${AI_DEFAULT_MONTHLY_BUDGET_USD:-0}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-60000}
+      MONITOR_API_URL: http://api:8080
+      MONITOR_MCP_URL: http://mcp:8090
+      MONITOR_BACKUP_DIR: /backups
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      COMPOSE_PROJECT_NAME: mikxx-staging
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    networks: [default, backend]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - mikxx-backups:/backups:ro
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "256m", cpus: "0.25" }
+
+  # Daily pg_dump (custom format), verified with pg_restore --list, kept BACKUP_RETENTION_DAYS.
+  backup:
+    build:
+      context: .
+      dockerfile: deploy/coolify/backup.Dockerfile
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGDATABASE: mikxx
+      PGUSER: mikxx_owner
+      PGPASSWORD: ${SERVICE_PASSWORD_64_PGOWNER}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+    volumes:
+      - mikxx-backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "256m", cpus: "0.25" }
+
+  # Dashboard + router for the automation host. Coolify domain: https://automation-staging.mikxx.com:80
+  web:
+    build:
+      context: .
+      dockerfile: deploy/coolify/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2019/config/ > /dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [default]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    deploy:
+      resources:
+        limits: { memory: "128m", cpus: "0.25" }
+
+networks:
+  backend:
+    internal: true
+
+volumes:
+  mikxx-pgdata:
+  mikxx-redisdata:
+  mikxx-backups:

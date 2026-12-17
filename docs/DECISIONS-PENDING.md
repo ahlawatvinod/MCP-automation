@@ -23,9 +23,9 @@ Work on these items is built and waiting; nothing below was guessed or activated
 
 | # | Needed | Current default (until decided) | Where |
 |---|---|---|---|
-| 15 | Domain names: `automation.mikxx.com`, `mcp.mikxx.com`, staging `automation-staging.` / `mcp-staging.mikxx.com`; IPv4 A records (Cloudflare, DNS only) and a staging server | checked 2026-12-17: all four names have no record; no staging server yet. Staging rehearsal passed 45/45 locally | docs/STAGING.md |
+| 15 | Staging on the existing Coolify server: two A records (`automation-staging`, `mcp-staging` → the Coolify server's IPv4, DNS only) and the Coolify application | checked 2026-12-17: both names have no record; Coolify config ready and rehearsed (45/45, approval 18/18) | docs/COOLIFY.md |
 | 16 | Off-site backup location and alert destination (`ALERT_WEBHOOK_URL`, e.g. a Slack incoming webhook) | local `backups/` only; alerts logged only | DEPLOYMENT §11–12 |
-| 17 | `POST /v1/admin/users` with `is_superadmin: true` still creates a superadmin directly (bypasses `superadmin.grant`) | kept as is (bootstrap path); recommend routing through approval once two superadmins exist | SECURITY known limits |
+| 17 | ~~`POST /v1/admin/users` with `is_superadmin: true` creates a superadmin directly~~ **Closed 2026-12-17:** refused (422 `policy.superadmin_via_setup`); superadmins come only through Setup (bootstrap invite while one exists, otherwise `superadmin.grant` decided by another superadmin). The dashboard's create-user form no longer has the switch | to undo: revert the check in `apps/api/src/routes/brands.ts` | SECURITY known limits |
 | 18 | WhatsApp: allow a customer-requested authentication (OTP) template after STOP? Send a confirmation after STOP/START? Accept START as marketing opt-in? | refused / none sent / accepted with the message as evidence | docs/WHATSAPP.md |
 | 19 | Enforce double opt-in for marketing | stored in the consent policy, not enforced | docs/SETUP-WIZARD.md |
 | 20 | Default monthly AI budget per brand; allow premium Claude Fable 5.2; may the brand `approver` role approve AI spend raises | $25; premium off; yes | docs/ANTHROPIC.md |
@@ -33,6 +33,8 @@ Work on these items is built and waiting; nothing below was guessed or activated
 | 22 | Required Meta permissions: full list for every brand, or only those for features the brand enables | full list | docs/SETUP-WIZARD.md |
 | 23 | A credential pasted with a `channel.connect` request stays stored (encrypted) if the request is rejected | kept; delete in Setup | docs/SETUP-WIZARD.md |
 | 24 | Pilot go-live sign-off (`pilot_go_live`) and the cohort plan for other brands | pilot stays dry-run | docs/PILOT-AND-ROLLOUT.md |
+| 25 | Should superadmins still apply these directly, without a second person: enable a workflow, set a brand role, issue an API key? Everyone else goes through an approval decided by someone else | kept (audited as `superadmin_enable` etc.); the staging approval check uses a brand admin as requester. Recommendation: require approval for superadmins too once two superadmins exist | `apps/api/src/services/workflows.ts`, `routes/brands.ts` |
+| 26 | Production MCP hostname: `mcp.mikxx.com` is already assigned in Coolify to the separate `comms-mcp` app (Hostinger mail/WhatsApp MCP) | not used by this platform; pick another name for production, e.g. `mcp-automation.mikxx.com` | docs/COOLIFY.md |
 
 ## Credentials needed for live verification (none are available in this build environment)
 

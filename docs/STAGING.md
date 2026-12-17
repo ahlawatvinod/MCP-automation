@@ -1,5 +1,8 @@
 # Staging: status and what the owner needs to arrange
 
+> **Current plan (2026-12-17): deploy on the existing Coolify server — see docs/COOLIFY.md.**
+> This file covers the dedicated-server option and its rehearsal evidence.
+
 Status on 2026-12-17: **not deployed to a server.** The full staging stack, built from a fresh
 GitHub clone of commit `0aff9ba`, passed a rehearsal inside the build container with the real
 staging hostnames (§5). No staging server exists yet, and both hostnames still have no DNS

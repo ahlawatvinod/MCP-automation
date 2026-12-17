@@ -26,4 +26,4 @@
 
 Known limits (to review before launch): no MFA yet for dashboard users; JWT revocation is by
 expiry or secret rotation; rate limiting is per API instance (move to Redis store when
-scaling out); master key rotation needs a re-encryption job; no OAuth step-up (403 insufficient_scope) — a missing scope returns a tool error; `POST /v1/admin/users` can still create a superadmin directly (see DECISIONS-PENDING).
+scaling out); master key rotation needs a re-encryption job; no OAuth step-up (403 insufficient_scope) — a missing scope returns a tool error; superadmins apply some admin changes directly (enable a workflow, set a brand role, issue an API key) without a second person (DECISIONS-PENDING #25). New superadmins come only through Setup (`POST /v1/admin/users` refuses `is_superadmin`).

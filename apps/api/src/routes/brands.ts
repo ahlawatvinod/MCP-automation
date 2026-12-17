@@ -3,7 +3,7 @@ import { BRAND_ROLES, MACHINE_GRANTABLE, generateApiKey, hashPassword } from "@m
 import { z } from "zod";
 import { authorize, principal, requireSuperadmin } from "../auth.ts";
 import { audit, elevated, many, one, platformSetting } from "../db.ts";
-import { badRequest, conflict, forbidden, notFound } from "../errors.ts";
+import { badRequest, conflict, forbidden, notFound, policyDenied } from "../errors.ts";
 import { BrandParams, doc, parse } from "../http.ts";
 import { registerExecutor, requestApproval } from "../services/approvals.ts";
 
@@ -100,6 +100,11 @@ export default async function brandRoutes(app: FastifyInstance): Promise<void> {
   app.post("/v1/admin/users", { schema: doc("admin", "Create a user (superadmin)", { body: NewUser }) }, async (req, reply) => {
     const admin = requireSuperadmin(req);
     const body = parse(NewUser, req.body);
+    // New superadmins only through Setup → Second superadmin: a bootstrap invite while one exists,
+    // otherwise a superadmin.grant approval decided by a different superadmin.
+    if (body.is_superadmin) {
+      throw policyDenied("superadmin_via_setup", "Superadmins are added in Setup → Second superadmin (invite; a second superadmin's approval once two exist), not here.");
+    }
     const user = await db.platform(async (tx) => {
       if (await one(tx, "SELECT 1 FROM users WHERE email = $1", [body.email])) throw conflict("Email already registered");
       const u = await one<{ id: string }>(

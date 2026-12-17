@@ -280,6 +280,17 @@ describe("second superadmin", () => {
     const audits = (await h.owner.query("SELECT action FROM audit_log")).rows.map((r) => r.action);
     expect(audits).toEqual(expect.arrayContaining(["user.invited", "superadmin.invite_bootstrap", "user.invite_accepted", "user.superadmin_granted"]));
   });
+
+  it("the plain create-user endpoint cannot make a superadmin (Setup only)", async () => {
+    const s = await setup();
+    const r = await h.app.inject({ method: "POST", url: "/v1/admin/users", headers: bearer(s.root.token), payload: { email: "sneaky@mikxx.test", name: "Sneaky", password: "a long enough passphrase", is_superadmin: true } });
+    expect(r.statusCode).toBe(422);
+    expect(r.json().error.code).toBe("policy.superadmin_via_setup");
+    expect((await h.owner.query("SELECT 1 FROM users WHERE email = 'sneaky@mikxx.test'")).rowCount).toBe(0);
+    const plain = await h.app.inject({ method: "POST", url: "/v1/admin/users", headers: bearer(s.root.token), payload: { email: "plain@mikxx.test", name: "Plain", password: "a long enough passphrase" } });
+    expect(plain.statusCode).toBe(201);
+    expect(plain.json().is_superadmin).toBe(false);
+  });
 });
 
 describe("brand items", () => {
