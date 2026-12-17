@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { ENGINE_SCOPES, hashApiKey, roleAllows, scopesAllow, type BrandRole, type Permission } from "@mikxx/core";
 import type { Db } from "./db.ts";
 import { forbidden, unauthorized } from "./errors.ts";
+import { ACCESS_PREFIX, effectiveScopes } from "./services/oauth.ts";
 
 export type Principal =
   | {
@@ -18,9 +19,16 @@ export type Principal =
       name: string;
       brandId: string | null;
       scopes: string[];
-      clientKind: "mcp" | "service" | "engine";
+      clientKind: "mcp" | "service" | "engine" | "oauth";
       /** Set for the workflow engine: the run this request belongs to. */
       workflow?: { id: string; runId?: string };
+      /** OAuth (Claude connector): the person behind the token. `id` is the same user id. */
+      userId?: string;
+      grantId?: string;
+      oauthClientId?: string;
+      /** RFC 8707 audience the token was issued for (the MCP server's URL). */
+      resource?: string;
+      expiresAt?: string;
     };
 
 declare module "fastify" {
@@ -32,15 +40,17 @@ declare module "fastify" {
 /** Actor fields for audit rows and approval requests. */
 export function actorOf(p: Principal): { kind: "user" | "api_key" | "mcp" | "workflow"; id: string } {
   if (p.kind === "user") return { kind: "user", id: p.id };
-  if (p.clientKind === "mcp") return { kind: "mcp", id: p.id };
+  // OAuth principals carry the user's id, so audit rows and approval requests name the person.
+  if (p.clientKind === "mcp" || p.clientKind === "oauth") return { kind: "mcp", id: p.id };
   if (p.clientKind === "engine") return { kind: "workflow", id: p.workflow?.id ?? p.id };
   return { kind: "api_key", id: p.id };
 }
 
 /**
- * Resolves the caller from either a dashboard JWT (Authorization: Bearer <jwt>) or a
- * machine key (Authorization: Bearer mkx_...). Memberships are re-read on every request
- * so a revoked role takes effect immediately.
+ * Resolves the caller from a dashboard JWT (Authorization: Bearer <jwt>), a machine key
+ * (Bearer mkx_...) or an OAuth access token (Bearer mko_at_..., Claude connector).
+ * Memberships are re-read on every request so a revoked role takes effect immediately; an
+ * OAuth token's scopes are its grant's scopes intersected with the user's current role.
  */
 export function makeAuthenticate(db: Db) {
   return async function authenticate(req: FastifyRequest, _reply: FastifyReply): Promise<void> {
@@ -60,6 +70,33 @@ export function makeAuthenticate(db: Db) {
       req.principal = { kind: "api_key", id: k.id, name: k.name, brandId: k.brand_id, scopes: k.scopes, clientKind: k.client_kind };
       return;
     }
+
+    if (token.startsWith(ACCESS_PREFIX)) {
+      const row = await db.anonymous((tx) =>
+        tx.query<{
+          grant_id: string; user_id: string; brand_id: string; client_id: string; client_name: string; scopes: string[];
+          resource: string; expires_at: Date; is_superadmin: boolean; role: BrandRole | null;
+        }>("SELECT * FROM auth_find_oauth_token($1)", [hashApiKey(token)]),
+      );
+      const g = row.rows[0];
+      const scopes = g ? effectiveScopes(g.scopes, g.is_superadmin, g.role) : null;
+      if (!g || !scopes) throw unauthorized("Invalid, expired or revoked access token");
+      req.principal = {
+        kind: "api_key",
+        id: g.user_id,
+        name: g.client_name,
+        brandId: g.brand_id,
+        scopes,
+        clientKind: "oauth",
+        userId: g.user_id,
+        grantId: g.grant_id,
+        oauthClientId: g.client_id,
+        resource: g.resource,
+        expiresAt: new Date(g.expires_at).toISOString(),
+      };
+      return;
+    }
+    if (token.startsWith("mko_")) throw unauthorized("Invalid, expired or revoked access token");
 
     let payload: { sub: string; email: string; name: string; sa: boolean; typ?: string; brand?: string; wf?: string; run?: string };
     try {

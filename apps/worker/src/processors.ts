@@ -4,8 +4,9 @@ import type { Deps, QueueName } from "../../api/src/deps.ts";
 import { processCampaignJob } from "../../api/src/services/campaigns.ts";
 import { processWebhookEvent } from "../../api/src/services/inbound.ts";
 import { updateDocument, getDocumentContent } from "../../api/src/services/kb.ts";
-import { deliverMessage } from "../../api/src/services/messaging.ts";
+import { DeliveryBackoff, deliverMessage } from "../../api/src/services/messaging.ts";
 import { processPublishJob } from "../../api/src/services/social.ts";
+import { runScheduledMetaSync } from "../../api/src/services/meta-sync.ts";
 import type { BrandRateLimiter } from "./rate-limit.ts";
 
 export const DEFAULT_WA_PER_SECOND = 20;
@@ -58,7 +59,17 @@ export function makeProcessors(deps: Deps, limiter: BrandRateLimiter, engine?: E
       const rate = await brandSendRate(deps, brandId);
       const slot = await limiter.take(brandId, rate);
       if (!slot.allowed) throw new RetryLater(slot.retryInMs);
-      return deliverMessage(deps, { brandId, messageId });
+      try {
+        return await deliverMessage(deps, { brandId, messageId });
+      } catch (e) {
+        // Meta rate limits: wait as told (bounded attempts live on the message). A throughput
+        // limit holds the brand's whole lane so other queued messages do not hit it too.
+        if (e instanceof DeliveryBackoff) {
+          if (e.scope === "phone") await limiter.cooldown(brandId, e.delayMs);
+          throw new RetryLater(e.delayMs);
+        }
+        throw e;
+      }
     },
     webhooks: async (job) => processWebhookEvent(deps, Number(job.data.eventId)),
     campaigns: async (job) => processCampaignJob(deps, job.data),
@@ -72,6 +83,11 @@ export function makeProcessors(deps: Deps, limiter: BrandRateLimiter, engine?: E
         const content = await getDocumentContent(tx, documentId);
         return updateDocument(tx, brandId, documentId, { content }, { kind: "workflow", id: "worker:kb.reindex" });
       });
+    },
+    // Daily read-only Meta sync (ad spend, health, insights) for one brand-local day.
+    meta: async (job) => {
+      if (job.name !== "daily") throw new Error(`unknown meta job ${job.name}`);
+      return runScheduledMetaSync(deps, str(job.data.brandId, "brandId"), str(job.data.day, "day"));
     },
   };
 }

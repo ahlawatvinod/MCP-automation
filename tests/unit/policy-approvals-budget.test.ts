@@ -27,6 +27,10 @@ const base = {
 describe("approval rules", () => {
   it("never lets requesters approve their own request", () => {
     expect(checkDecision({ ...base, deciderId: "u1" })).toEqual({ ok: false, reason: "Requester cannot approve their own request" });
+    // A person acting through Claude (OAuth, recorded as kind "mcp" with their user id) cannot approve their own request.
+    expect(checkDecision({ ...base, requesterKind: "mcp", deciderId: "u1" }).ok).toBe(false);
+    // A static MCP key id is never a person, so another approver is unaffected.
+    expect(checkDecision({ ...base, requesterKind: "mcp", requesterId: "key-1" }).ok).toBe(true);
   });
   it("rejects double votes, expired and closed requests, and non-approvers", () => {
     expect(checkDecision({ ...base, priorApproverIds: ["u2"] }).ok).toBe(false);

@@ -3,7 +3,10 @@
     "mikxx": {
       "type": "stdio",
       "command": "npx",
-      "args": ["tsx", "apps/mcp/src/stdio.ts"],
+      "args": [
+        "tsx",
+        "apps/mcp/src/stdio.ts"
+      ],
       "env": {
         "MIKXX_API_URL": "${MIKXX_API_URL:-http://localhost:8080}",
         "MIKXX_API_KEY": "${MIKXX_MCP_KEY}"
@@ -11,8 +14,14 @@
     },
     "mikxx-remote": {
       "type": "http",
-      "url": "https://mcp.your-mikxx-domain.example/mcp",
-      "headers": { "Authorization": "Bearer ${MIKXX_MCP_KEY}" }
+      "url": "https://mcp.mikxx.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MIKXX_MCP_KEY}"
+      }
+    },
+    "mikxx-oauth": {
+      "type": "http",
+      "url": "https://mcp.mikxx.com/mcp"
     }
   }
 }

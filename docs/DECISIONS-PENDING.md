@@ -15,6 +15,36 @@ Work on these items is built and waiting; nothing below was guessed or activated
 | 9 | Hosting server, domain names and backup location | Production deployment | Phase 17 |
 | 10 | Second superadmin person | Live mode and critical approvals need two people | Phase 17 |
 | 11 | Whether to add MFA for dashboard sign-in before launch (recommended) | Security hardening | Phase 14 |
-| 12 | Whether to ingest daily ad spend from Meta Insights (read-only, scheduled) | `ad.spend_updated` has no emitter, so budget-guard workflows only run manually or on cron | Phase 11 budget alerts |
-| 13 | Whether to subscribe to Page/Instagram comment webhooks | `comment.received` has no emitter; comment-reply workflows only run manually | Phase 10 comment handling |
-| 14 | How Claude connects in production: claude.ai custom connectors need OAuth, the MCP server uses brand-scoped bearer keys (works today in Claude Desktop / Claude Code) | Remote connector in claude.ai | Phase 5 on claude.ai |
+| 12 | ~~Whether to ingest daily ad spend~~ **Built (read-only daily sync, 02:30 brand time).** Remaining: confirm the default Page/IG insight metrics after the first real sync | Meta retired several metrics in 2025; defaults are best guesses, overridable per brand | Phase 21 |
+| 13 | ~~Comment webhooks~~ **Built.** Remaining: approve each Page subscription (`meta.subscribe_webhooks`) and enable the Instagram `comments` field in the Meta App Dashboard | Comments arrive only after both | Phase 21 |
+| 14 | ~~How Claude connects~~ **Built: OAuth (per user) and revocable brand keys.** Remaining: add the connector on claude.ai once DNS/TLS exist and confirm the round trip | Only a real connection proves it | Phase 18 |
+
+## Added in phases 13–20 (continuation)
+
+| # | Needed | Current default (until decided) | Where |
+|---|---|---|---|
+| 15 | Domain names: `automation.mikxx.com`, `mcp.mikxx.com`, staging `automation-staging.` / `mcp-staging.mikxx.com`; IPv4 A records | proposals only; preflight refuses without DNS | deploy/env/README.md |
+| 16 | Off-site backup location and alert destination (`ALERT_WEBHOOK_URL`, e.g. a Slack incoming webhook) | local `backups/` only; alerts logged only | DEPLOYMENT §11–12 |
+| 17 | `POST /v1/admin/users` with `is_superadmin: true` still creates a superadmin directly (bypasses `superadmin.grant`) | kept as is (bootstrap path); recommend routing through approval once two superadmins exist | SECURITY known limits |
+| 18 | WhatsApp: allow a customer-requested authentication (OTP) template after STOP? Send a confirmation after STOP/START? Accept START as marketing opt-in? | refused / none sent / accepted with the message as evidence | docs/WHATSAPP.md |
+| 19 | Enforce double opt-in for marketing | stored in the consent policy, not enforced | docs/SETUP-WIZARD.md |
+| 20 | Default monthly AI budget per brand; allow premium Claude Fable 5.2; may the brand `approver` role approve AI spend raises | $25; premium off; yes | docs/ANTHROPIC.md |
+| 21 | `/healthz` `ai_available` now means "AI service built", not "key present" (key presence is per brand in `GET /ai`) | as is | docs/ANTHROPIC.md |
+| 22 | Required Meta permissions: full list for every brand, or only those for features the brand enables | full list | docs/SETUP-WIZARD.md |
+| 23 | A credential pasted with a `channel.connect` request stays stored (encrypted) if the request is rejected | kept; delete in Setup | docs/SETUP-WIZARD.md |
+| 24 | Pilot go-live sign-off (`pilot_go_live`) and the cohort plan for other brands | pilot stays dry-run | docs/PILOT-AND-ROLLOUT.md |
+
+## Credentials needed for live verification (none are available in this build environment)
+
+Enter them in **Setup** on staging (stored encrypted, shown back masked) and as `VERIFY_*` variables for `npm run verify:integrations` on the staging server:
+
+| Credential | For |
+|---|---|
+| Meta app ID + app secret | app check, `debug_token` permission checks, webhook signatures |
+| System-user access token (Mikxx.com business) with the permissions in docs/SETUP-WIZARD.md | Graph, WhatsApp, Marketing reads |
+| Webhook verify token (generated in Setup) entered in the Meta app | webhook handshake |
+| WABA ID, phone number ID, your own test phone number | template list, approved test send (`VERIFY_ALLOW_SEND=yes`) |
+| Facebook Page ID, Instagram professional account ID, test Page | Page/IG reads, test post (`VERIFY_ALLOW_PUBLISH=yes`) |
+| Ad account ID, lead form ID | spend sync, lead form read |
+| Anthropic API key (staging) | connection test, live structured reply |
+| Deployed database owner URL (staging) | proof that a real inbound webhook was processed |

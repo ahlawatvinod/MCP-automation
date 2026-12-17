@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { actorOf, authorize } from "../auth.ts";
+import { actorOf, authorize, requireHuman } from "../auth.ts";
 import { audit, many, one } from "../db.ts";
 import { notFound } from "../errors.ts";
 import { BrandParams, IdParams, Paging, doc, parse } from "../http.ts";
@@ -32,6 +32,7 @@ export default async function kbRoutes(app: FastifyInstance): Promise<void> {
         many(
           tx,
           `SELECT d.id, d.title, d.source_url, d.tags, d.status, d.version, d.created_at, d.updated_at,
+                  d.approved_by, d.approved_at, d.last_edited_by_kind,
                   (SELECT count(*)::int FROM kb_chunks k WHERE k.document_id = d.id) AS chunks
              FROM kb_documents d
             WHERE ($1::text IS NULL OR d.status = $1) AND ($2::text IS NULL OR $2 = ANY(d.tags))
@@ -42,7 +43,7 @@ export default async function kbRoutes(app: FastifyInstance): Promise<void> {
       return { items };
     });
 
-    r.post("/v1/brands/:brandId/kb/documents", { schema: doc("knowledge", "Add a document (chunked for retrieval)", { params: BrandParams, body: NewDoc }) }, async (req, reply) => {
+    r.post("/v1/brands/:brandId/kb/documents", { schema: doc("knowledge", "Add a document (chunked for retrieval; machine clients always create drafts)", { params: BrandParams, body: NewDoc }) }, async (req, reply) => {
       const { brandId } = parse(BrandParams, req.params);
       const body = parse(NewDoc, req.body);
       const p = authorize(req, brandId, "kb.write");
@@ -65,6 +66,14 @@ export default async function kbRoutes(app: FastifyInstance): Promise<void> {
       const body = parse(DocPatch, req.body);
       const p = authorize(req, brandId, "kb.write");
       return db.brand(brandId, (tx) => updateDocument(tx, brandId, id, body, actorOf(p)));
+    });
+
+    // Publishing is a person's decision: machine clients create drafts, a person publishes.
+    r.post("/v1/brands/:brandId/kb/documents/:id/publish", { schema: doc("knowledge", "Publish a draft (signed-in person; makes it available to the AI)", { params: IdParams }) }, async (req) => {
+      const { brandId, id } = parse(IdParams, req.params);
+      authorize(req, brandId, "kb.write");
+      const user = requireHuman(req);
+      return db.brand(brandId, (tx) => updateDocument(tx, brandId, id, { status: "published" }, { kind: "user", id: user.id }));
     });
 
     r.delete("/v1/brands/:brandId/kb/documents/:id", { schema: doc("knowledge", "Delete a document", { params: IdParams }) }, async (req, reply) => {

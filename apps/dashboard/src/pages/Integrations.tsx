@@ -1,5 +1,7 @@
 import { FlaskConical, KeyRound, Link2, Plug, Plus, Rocket, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { ListChecks } from "lucide-react";
+import { Link } from "react-router-dom";
 import { b, del, get, post } from "../api.ts";
 import { can, useBrand, useSession } from "../session.tsx";
 import { PROVIDER_LABEL } from "./Overview.tsx";
@@ -23,7 +25,14 @@ export function IntegrationsPage() {
 
   return (
     <div className="page">
-      <h1>Integrations</h1>
+      <div className="row">
+        <h1 style={{ flex: 1 }}>Integrations</h1>
+        {admin && (
+          <Link to="/setup" className="icon-btn filled" aria-label="Setup wizard" data-tip="Setup wizard">
+            <ListChecks size={18} aria-hidden />
+          </Link>
+        )}
+      </div>
       <Card title="Status" icon={Plug}>
         <LoadState loading={ints.loading} error={ints.error}>
           <div className="list">

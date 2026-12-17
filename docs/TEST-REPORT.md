@@ -1,15 +1,16 @@
 # Test report
 
-Generated 2026-12-17T07:48:11.145Z by `tsx scripts/test-report.ts` from files in `reports/`. Re-run `npm run check` and this script to refresh it.
+Generated 2026-12-17T08:35:28.841Z by `tsx scripts/test-report.ts` from files in `reports/`. Re-run `npm run check` and this script to refresh it.
 
 ## Automated tests
 
-Run started 2026-12-17T07:46:33.048Z: **350 passed**, 0 failed, 0 skipped, of 350.
+Run started 2026-12-17T08:25:10.652Z: **503 passed**, 0 failed, 0 skipped, of 503.
 Integration tests use a real PostgreSQL 16 database with row-level security. Meta and Claude are replaced by recording fakes; nothing is sent anywhere.
 
 | File | Passed | Failed | Skipped |
 |---|---|---|---|
 | `tests/integration/ads.test.ts` | 5 | 0 | 0 |
+| `tests/integration/ai.test.ts` | 16 | 0 | 0 |
 | `tests/integration/analytics.test.ts` | 3 | 0 | 0 |
 | `tests/integration/campaigns.test.ts` | 6 | 0 | 0 |
 | `tests/integration/contacts.test.ts` | 4 | 0 | 0 |
@@ -18,41 +19,54 @@ Integration tests use a real PostgreSQL 16 database with row-level security. Met
 | `tests/integration/integrations.test.ts` | 7 | 0 | 0 |
 | `tests/integration/kb.test.ts` | 6 | 0 | 0 |
 | `tests/integration/leads.test.ts` | 7 | 0 | 0 |
+| `tests/integration/mcp-claude-compat.test.ts` | 14 | 0 | 0 |
 | `tests/integration/mcp.test.ts` | 9 | 0 | 0 |
 | `tests/integration/messaging.test.ts` | 11 | 0 | 0 |
+| `tests/integration/meta-sync.test.ts` | 15 | 0 | 0 |
+| `tests/integration/oauth.test.ts` | 25 | 0 | 0 |
+| `tests/integration/setup.test.ts` | 15 | 0 | 0 |
 | `tests/integration/social.test.ts` | 5 | 0 | 0 |
 | `tests/integration/support.test.ts` | 11 | 0 | 0 |
 | `tests/integration/templates.test.ts` | 3 | 0 | 0 |
 | `tests/integration/webhooks.test.ts` | 11 | 0 | 0 |
+| `tests/integration/whatsapp-e2e.test.ts` | 17 | 0 | 0 |
 | `tests/integration/worker.test.ts` | 2 | 0 | 0 |
+| `tests/integration/workflow-coverage.test.ts` | 1 | 0 | 0 |
 | `tests/integration/workflows.test.ts` | 5 | 0 | 0 |
+| `tests/unit/ai-models.test.ts` | 10 | 0 | 0 |
 | `tests/unit/crypto.test.ts` | 6 | 0 | 0 |
 | `tests/unit/engine-events.test.ts` | 2 | 0 | 0 |
 | `tests/unit/engine.test.ts` | 26 | 0 | 0 |
 | `tests/unit/mcp-tools.test.ts` | 13 | 0 | 0 |
+| `tests/unit/meta-gateway-sync.test.ts` | 20 | 0 | 0 |
 | `tests/unit/meta-gateway.test.ts` | 17 | 0 | 0 |
+| `tests/unit/monitor.test.ts` | 4 | 0 | 0 |
+| `tests/unit/pilot-check.test.ts` | 4 | 0 | 0 |
 | `tests/unit/policy-approvals-budget.test.ts` | 13 | 0 | 0 |
-| `tests/unit/policy-messaging.test.ts` | 25 | 0 | 0 |
+| `tests/unit/policy-messaging.test.ts` | 26 | 0 | 0 |
 | `tests/unit/route-contract.test.ts` | 2 | 0 | 0 |
+| `tests/unit/setup-helpers.test.ts` | 5 | 0 | 0 |
+| `tests/unit/whatsapp-policy.test.ts` | 4 | 0 | 0 |
 | `tests/unit/worker-rate-limit.test.ts` | 2 | 0 | 0 |
+| `tests/unit/workflow-status.test.ts` | 2 | 0 | 0 |
 | `tests/unit/workflows.test.ts` | 132 | 0 | 0 |
 
 ## Build and deployment checks
 
 | Check | Result | When | Notes |
 |---|---|---|---|
-| compose_config | pass | 2026-12-17 07:47 |  |
-| compose_smoke | pass | 2026-12-17 07:41 | migrate 0001-0005 applied; api /healthz ok; mcp 401 without key; worker engine started; seed ok; catalog sync 136 entries; MX-001 manual run succeeded via Redis/BullMQ worker |
-| dashboard_build | pass | 2026-12-17 07:47 |  |
-| dashboard_screens | pass | 2026-12-17 07:47 |  |
-| docker_build | pass | 2026-12-17 07:42 | mikxx/app and mikxx/edge built with `docker build --network host` through the build sandbox's proxy (compose build cannot reach registries in that sandbox). Re-run `docker compose build` on the server. |
-| npm_audit | pass | 2026-12-17 07:47 |  |
-| tests_all_green | pass | 2026-12-17 07:47 |  |
-| typecheck | pass | 2026-12-17 07:47 |  |
+| compose_config | pass | 2026-12-17 08:35 |  |
+| compose_smoke | pass | 2026-12-17 08:33 |  |
+| dashboard_build | pass | 2026-12-17 08:26 |  |
+| dashboard_screens | pass | 2026-12-17 08:26 |  |
+| docker_build | pass | 2026-12-17 08:27 |  |
+| npm_audit | pass | 2026-12-17 08:26 |  |
+| tests_all_green | pass | 2026-12-17 08:26 |  |
+| typecheck | pass | 2026-12-17 08:35 |  |
 
 ## Live integration verification
 
-Last run: 2026-12-17T06:50:33.549Z. A check counts only when it passed against the real service; *skipped* means it was not run.
+Last run: 2026-12-17T08:33:25.675Z. A check counts only when it passed against the real service; *skipped* means it was not run.
 
 | Check | Result | Detail |
 |---|---|---|

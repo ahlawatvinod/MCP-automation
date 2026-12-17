@@ -57,9 +57,16 @@ export class FakeAI implements SupportAI {
   readonly available = true;
   replies: SupportReply[] = [];
   inputs: unknown[] = [];
-  async generateSupportReply(input: unknown): Promise<SupportReply> {
+  /** Per-call options (model, effort, brandId; apiKey when one resolved). */
+  calls: { apiKey?: string; brandId?: string; model?: string; effort?: string }[] = [];
+  /** Fake token counts reported with every reply (cost is estimated from these). */
+  usage = { input_tokens: 1000, output_tokens: 200, cache_read_tokens: 0, cache_write_tokens: 0 };
+  async generateSupportReply(input: unknown, opts: { apiKey?: string; brandId?: string; model?: string; effort?: string } = {}): Promise<SupportReply> {
     this.inputs.push(input);
-    return this.replies.shift() ?? { reply: "Thanks, here is the answer.", intent: "faq", confidence: 0.9, needs_human: false, cited_doc_ids: [] };
+    this.calls.push(opts);
+    const r = this.replies.shift() ?? { reply: "Thanks, here is the answer.", intent: "faq", confidence: 0.9, needs_human: false, cited_doc_ids: [] };
+    const model = opts.model ?? "claude-opus-5-5";
+    return { ...r, usage: r.usage ?? { model_requested: model, model_served: model, request_id: `req_fake_${this.calls.length}`, ...this.usage, stop_reason: "end_turn", fallback_used: false } };
   }
 }
 

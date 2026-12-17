@@ -1,7 +1,16 @@
-# HTTPS for every public endpoint. Caddy obtains and renews Let's Encrypt certificates
-# automatically for the hostnames below once DNS points at this server.
+# HTTPS for every public endpoint. Caddy obtains and renews certificates automatically once
+# DNS A records for both hostnames point at this server (ports 80 and 443 open).
+#
+#   AUTOMATION_HOST  dashboard, REST API (/v1), OAuth authorization server, Meta webhooks
+#                    production: automation.mikxx.com   staging: automation-staging.mikxx.com
+#   MCP_HOST         remote MCP endpoint for Claude (/mcp) and its OAuth resource metadata
+#                    production: mcp.mikxx.com          staging: mcp-staging.mikxx.com
+#
+# ACME_CA: leave empty for Let's Encrypt production; staging can use
+# https://acme-staging-v02.api.letsencrypt.org/directory while DNS is being tested.
 {
 	email {$ACME_EMAIL}
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
 	servers {
 		protocols h1 h2
 	}
@@ -9,39 +18,81 @@
 
 (secure_headers) {
 	header {
-		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 	}
 }
 
-# Admin dashboard (static) + API on the same origin, so the browser never needs CORS.
-{$ADMIN_HOST} {
+(access_log) {
+	log {
+		output stdout
+		# JSON lines without credentials or tokens.
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				request>headers>X-Hub-Signature-256 delete
+				request>uri query {
+					replace code REDACTED
+					replace access_token REDACTED
+					replace hub.verify_token REDACTED
+				}
+			}
+		}
+	}
+}
+
+{$AUTOMATION_HOST} {
 	import secure_headers
+	import access_log
 	encode zstd gzip
-	handle /v1/* {
-		reverse_proxy api:8080
+	request_body {
+		max_size 2MB
 	}
-	handle /healthz {
-		reverse_proxy api:8080
+
+	# API surface: REST, OAuth, discovery documents, webhooks, health, OpenAPI docs.
+	@api path /v1/* /oauth/* /.well-known/oauth-authorization-server* /.well-known/openid-configuration /webhooks/* /healthz /readyz /docs /docs/*
+	handle @api {
+		reverse_proxy api:8080 {
+			health_uri /healthz
+			health_interval 15s
+		}
 	}
+
+	# Dashboard (static single-page app).
 	handle {
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			X-Frame-Options "DENY"
+		}
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
 		root * /srv/dashboard
 		try_files {path} /index.html
 		file_server
 	}
 }
 
-# Public API, OpenAPI docs and Meta webhooks.
-{$API_HOST} {
-	import secure_headers
-	encode zstd gzip
-	reverse_proxy api:8080
-}
-
-# Remote MCP endpoint (Streamable HTTP). Bearer = brand-scoped MCP key.
+# Remote MCP endpoint (Streamable HTTP). Auth: brand MCP key or OAuth access token whose
+# audience is this URL. No redirects on this host: Claude drops the Authorization header
+# when redirected to another host.
 {$MCP_HOST} {
 	import secure_headers
-	reverse_proxy mcp:8090
+	import access_log
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy mcp:8090 {
+		health_uri /healthz
+		health_interval 15s
+		# Tool calls may take up to Claude's 240 s limit.
+		transport http {
+			read_timeout 250s
+			write_timeout 250s
+		}
+	}
 }

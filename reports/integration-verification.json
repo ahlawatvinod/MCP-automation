@@ -1,78 +1,78 @@
 {
-  "generated_at": "2026-12-17T06:50:33.549Z",
+  "generated_at": "2026-12-17T08:33:25.675Z",
   "graph_version": "v24.0",
   "results": {
     "meta.whoami": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: VERIFY_META_ACCESS_TOKEN not set",
-      "at": "2026-12-17T06:50:33.548Z"
+      "at": "2026-12-17T08:33:25.673Z"
     },
     "whatsapp.templates_list": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: WABA id or token not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "whatsapp.marketing_template_approved": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: WABA id or token not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "whatsapp.send_test": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: needs phone number id, test recipient and VERIFY_ALLOW_SEND=yes",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "meta.page_read": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: Page id or token not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "meta.lead_form_read": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: VERIFY_LEAD_FORM_ID not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "meta.ad_account_read": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: ad account id or token not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "meta.test_publish": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: needs VERIFY_TEST_PAGE_ID (a test Page) and VERIFY_ALLOW_PUBLISH=yes",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "anthropic.reply": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: ANTHROPIC_API_KEY not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.674Z"
     },
     "webhook.event_received": {
       "ok": false,
       "status": "skipped",
       "detail": "skipped: VERIFY_DATABASE_OWNER_URL (deployed DB, owner role) not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.675Z"
     },
     "webhook.verified": {
       "ok": false,
       "status": "skipped",
       "detail": "derived from webhook.event_received: skipped: VERIFY_DATABASE_OWNER_URL (deployed DB, owner role) not set",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.675Z"
     },
     "suite.completed": {
       "ok": false,
       "status": "skipped",
       "detail": "0/0 live checks passed, 11 skipped",
-      "at": "2026-12-17T06:50:33.549Z"
+      "at": "2026-12-17T08:33:25.675Z"
     }
   }
 }

@@ -1,0 +1,2017 @@
+{
+  "generated_at": "2026-12-17T08:33:31.016Z",
+  "engine_results_at": "2026-12-17T08:25:43.738Z",
+  "live_results_at": "2026-12-17T08:33:25.675Z",
+  "summary": {
+    "total": 120,
+    "implementation": {
+      "implemented": 120
+    },
+    "automated_test": {
+      "passed": 107,
+      "guarded": 12,
+      "precondition": 1
+    },
+    "live_verification": {
+      "not_needed": 78,
+      "not_verified": 42
+    }
+  },
+  "workflows": [
+    {
+      "id": "MX-001",
+      "name": "Platform Health Probe",
+      "phase": 1,
+      "category": "infrastructure",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-002",
+      "name": "Queue Backlog Monitor",
+      "phase": 1,
+      "category": "infrastructure",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-003",
+      "name": "Database Readiness Gate",
+      "phase": 1,
+      "category": "infrastructure",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by platform.not_ready",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-004",
+      "name": "Workflow Catalog Drift Check",
+      "phase": 1,
+      "category": "infrastructure",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-005",
+      "name": "Nightly Run Cleanup Report",
+      "phase": 1,
+      "category": "infrastructure",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-006",
+      "name": "Config Version Snapshot",
+      "phase": 1,
+      "category": "infrastructure",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-007",
+      "name": "Environment Smoke Test",
+      "phase": 1,
+      "category": "infrastructure",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-008",
+      "name": "New Brand Onboarding Checklist",
+      "phase": 2,
+      "category": "onboarding",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-009",
+      "name": "Website Content Import to KB",
+      "phase": 2,
+      "category": "onboarding",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-010",
+      "name": "Team Access Review",
+      "phase": 2,
+      "category": "onboarding",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-011",
+      "name": "Brand Workflow Enablement Request",
+      "phase": 2,
+      "category": "onboarding",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [
+        "workflow.enable"
+      ],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-012",
+      "name": "Brand Contact Import",
+      "phase": 2,
+      "category": "onboarding",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-013",
+      "name": "Brand Go-Live Readiness Report",
+      "phase": 2,
+      "category": "onboarding",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-014",
+      "name": "Brand Settings Digest",
+      "phase": 2,
+      "category": "onboarding",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-015",
+      "name": "Meta Connection Status Monitor",
+      "phase": 3,
+      "category": "meta",
+      "integrations": [
+        "internal",
+        "whatsapp",
+        "meta_graph",
+        "meta_marketing"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test",
+        "meta.whoami",
+        "meta.page_read",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-016",
+      "name": "Token Expiry Watch",
+      "phase": 3,
+      "category": "meta",
+      "integrations": [
+        "internal",
+        "meta_graph"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-017",
+      "name": "Sandbox Verification Tracker",
+      "phase": 3,
+      "category": "meta",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-018",
+      "name": "Live Activation Request Reminder",
+      "phase": 3,
+      "category": "meta",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-019",
+      "name": "Meta Webhook Delivery Monitor",
+      "phase": 3,
+      "category": "meta",
+      "integrations": [
+        "internal",
+        "whatsapp"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-020",
+      "name": "Page and Instagram Account Health",
+      "phase": 3,
+      "category": "meta",
+      "integrations": [
+        "internal",
+        "meta_graph"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-021",
+      "name": "Meta Permission Change Alert",
+      "phase": 3,
+      "category": "meta",
+      "integrations": [
+        "internal",
+        "meta_graph"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-022",
+      "name": "Template Status Watch",
+      "phase": 4,
+      "category": "whatsapp",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by policy.credential_missing",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-023",
+      "name": "Template Draft and Submit",
+      "phase": 4,
+      "category": "whatsapp",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [
+        "template.submit"
+      ],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-024",
+      "name": "Template Rejection Handler",
+      "phase": 4,
+      "category": "whatsapp",
+      "integrations": [
+        "internal",
+        "whatsapp"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-025",
+      "name": "Test Recipient Smoke Send",
+      "phase": 4,
+      "category": "whatsapp",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by policy.integration_disabled",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-026",
+      "name": "Quality Rating Watch",
+      "phase": 4,
+      "category": "whatsapp",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-027",
+      "name": "Opt-In Keyword Confirmation",
+      "phase": 4,
+      "category": "whatsapp",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-028",
+      "name": "Messaging Limit Monitor",
+      "phase": 4,
+      "category": "whatsapp",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-029",
+      "name": "Inbound Message Router",
+      "phase": 5,
+      "category": "webhooks",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-030",
+      "name": "Delivery Status Reconciler",
+      "phase": 5,
+      "category": "webhooks",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-031",
+      "name": "Failed Message Retry Planner",
+      "phase": 5,
+      "category": "webhooks",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-032",
+      "name": "Webhook Dead-Letter Review",
+      "phase": 5,
+      "category": "webhooks",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-033",
+      "name": "Lead Ads Webhook Intake",
+      "phase": 5,
+      "category": "webhooks",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-034",
+      "name": "Page Comment Event Handler",
+      "phase": 5,
+      "category": "webhooks",
+      "integrations": [
+        "meta_graph",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-035",
+      "name": "Webhook Event Replay",
+      "phase": 5,
+      "category": "webhooks",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-036",
+      "name": "MCP Tool Call Audit Digest",
+      "phase": 6,
+      "category": "mcp",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-037",
+      "name": "MCP Approval Request Watcher",
+      "phase": 6,
+      "category": "mcp",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-038",
+      "name": "MCP Key Usage Review",
+      "phase": 6,
+      "category": "mcp",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-039",
+      "name": "Claude Availability Check",
+      "phase": 6,
+      "category": "mcp",
+      "integrations": [
+        "anthropic",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "anthropic.reply"
+      ]
+    },
+    {
+      "id": "MX-040",
+      "name": "MCP Draft Reply Assist",
+      "phase": 6,
+      "category": "mcp",
+      "integrations": [
+        "anthropic",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "anthropic.reply"
+      ]
+    },
+    {
+      "id": "MX-041",
+      "name": "MCP Knowledge Lookup Relay",
+      "phase": 6,
+      "category": "mcp",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-042",
+      "name": "MCP Action Approval Bridge",
+      "phase": 6,
+      "category": "mcp",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-043",
+      "name": "KB Document Ingest",
+      "phase": 7,
+      "category": "knowledge",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-044",
+      "name": "KB Document Update",
+      "phase": 7,
+      "category": "knowledge",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-045",
+      "name": "KB Stale Content Review",
+      "phase": 7,
+      "category": "knowledge",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-046",
+      "name": "KB Gap Finder from Escalations",
+      "phase": 7,
+      "category": "knowledge",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-047",
+      "name": "FAQ Builder from Conversations",
+      "phase": 7,
+      "category": "knowledge",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-048",
+      "name": "KB Archive Cleanup",
+      "phase": 7,
+      "category": "knowledge",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-049",
+      "name": "KB Search Quality Probe",
+      "phase": 7,
+      "category": "knowledge",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-050",
+      "name": "AI First Response",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "anthropic",
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "anthropic.reply",
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-051",
+      "name": "Human Handoff Router",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by support.no_agents",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-052",
+      "name": "Escalation SLA Monitor",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-053",
+      "name": "Conversation Auto-Close",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-054",
+      "name": "Order Status Lookup Reply",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by policy.integration_disabled",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-055",
+      "name": "After-Hours Responder",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-056",
+      "name": "CSAT Survey Request",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "paused at a wait step",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-057",
+      "name": "Support Quality Digest",
+      "phase": 8,
+      "category": "support",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-058",
+      "name": "Campaign Draft Builder",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-059",
+      "name": "Campaign Launch Request",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [
+        "campaign.launch",
+        "campaign.launch_large"
+      ],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by campaign.approved",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-060",
+      "name": "Scheduled Campaign Dispatcher Watch",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-061",
+      "name": "Campaign Performance Report",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-062",
+      "name": "Campaign Auto-Pause on Complaints",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-063",
+      "name": "Abandoned Cart Recovery",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "paused at a wait step",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-064",
+      "name": "Festival Campaign Planner",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-065",
+      "name": "Re-engagement Audience Builder",
+      "phase": 9,
+      "category": "campaigns",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-066",
+      "name": "Meta Lead Ads Follow-up",
+      "phase": 10,
+      "category": "leads",
+      "integrations": [
+        "whatsapp",
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test",
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-067",
+      "name": "Website Form Lead Capture",
+      "phase": 10,
+      "category": "leads",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-068",
+      "name": "WhatsApp Click-to-Chat Lead",
+      "phase": 10,
+      "category": "leads",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-069",
+      "name": "Lead Scoring Refresh",
+      "phase": 10,
+      "category": "leads",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-070",
+      "name": "Lead Assignment Router",
+      "phase": 10,
+      "category": "leads",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-071",
+      "name": "Hot Lead Alert",
+      "phase": 10,
+      "category": "leads",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-072",
+      "name": "Lead Nurture Sequence",
+      "phase": 10,
+      "category": "leads",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-073",
+      "name": "Social Post Draft from Brief",
+      "phase": 11,
+      "category": "social",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-074",
+      "name": "Social Publish Request",
+      "phase": 11,
+      "category": "social",
+      "integrations": [
+        "meta_graph",
+        "internal"
+      ],
+      "approvals": [
+        "social.publish"
+      ],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by policy.integration_disabled",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-075",
+      "name": "Content Calendar Scheduler",
+      "phase": 11,
+      "category": "social",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-076",
+      "name": "Instagram Comment Responder",
+      "phase": 11,
+      "category": "social",
+      "integrations": [
+        "meta_graph",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-077",
+      "name": "Social Publish Failure Handler",
+      "phase": 11,
+      "category": "social",
+      "integrations": [
+        "meta_graph",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-078",
+      "name": "Social Performance Digest",
+      "phase": 11,
+      "category": "social",
+      "integrations": [
+        "internal",
+        "meta_graph"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.page_read"
+      ]
+    },
+    {
+      "id": "MX-079",
+      "name": "Cross-Post Repurposer",
+      "phase": 11,
+      "category": "social",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-080",
+      "name": "Ad Campaign Draft",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-081",
+      "name": "Ad Creation Request",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [
+        "ads.create_campaign"
+      ],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by ads.paused",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-082",
+      "name": "Ad Activation Request",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [
+        "ads.activate"
+      ],
+      "implementation": "implemented",
+      "automated_test": "precondition",
+      "automated_detail": "POST /v1/brands/{brandId}/ads/campaigns/{id}/request-activate answered 409: Ad campaign has not been created on Meta",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-083",
+      "name": "Budget Change Request",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [
+        "ads.set_budget",
+        "ads.set_budget_over_cap"
+      ],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by policy.budget_blocked",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-084",
+      "name": "Spend Cap Guard",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-085",
+      "name": "Ad Performance Report",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-086",
+      "name": "Underperforming Ad Pause Suggestion",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-087",
+      "name": "Lead Ad Cost Monitor",
+      "phase": 12,
+      "category": "ads",
+      "integrations": [
+        "meta_marketing",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "meta.whoami",
+        "meta.ad_account_read"
+      ]
+    },
+    {
+      "id": "MX-088",
+      "name": "Contact Upsert from Any Source",
+      "phase": 13,
+      "category": "crm",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-089",
+      "name": "Stage Change Automation",
+      "phase": 13,
+      "category": "crm",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-090",
+      "name": "Follow-up Task Creator",
+      "phase": 13,
+      "category": "crm",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-091",
+      "name": "Overdue Task Reminder",
+      "phase": 13,
+      "category": "crm",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-092",
+      "name": "Pipeline Snapshot",
+      "phase": 13,
+      "category": "crm",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-093",
+      "name": "Duplicate Contact Detector",
+      "phase": 13,
+      "category": "crm",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-094",
+      "name": "Won Deal Thank-You",
+      "phase": 13,
+      "category": "crm",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-095",
+      "name": "Daily Brand Digest",
+      "phase": 14,
+      "category": "ops",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-096",
+      "name": "Pending Approval Reminder",
+      "phase": 14,
+      "category": "ops",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-097",
+      "name": "Approval Expiry Sweep Report",
+      "phase": 14,
+      "category": "ops",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-098",
+      "name": "Integration Matrix Report",
+      "phase": 14,
+      "category": "ops",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-099",
+      "name": "Workflow Failure Dashboard Feed",
+      "phase": 14,
+      "category": "ops",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-100",
+      "name": "Brand Usage Metering",
+      "phase": 14,
+      "category": "ops",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-101",
+      "name": "Weekly Executive Summary",
+      "phase": 14,
+      "category": "ops",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-102",
+      "name": "Opt-Out Compliance Audit",
+      "phase": 15,
+      "category": "security",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-103",
+      "name": "Data Subject Erasure Request",
+      "phase": 15,
+      "category": "security",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-104",
+      "name": "Consent Evidence Recorder",
+      "phase": 15,
+      "category": "security",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-105",
+      "name": "Suspicious Activity Monitor",
+      "phase": 15,
+      "category": "security",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-106",
+      "name": "Access Review Report",
+      "phase": 15,
+      "category": "security",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-107",
+      "name": "Policy Block Analyzer",
+      "phase": 15,
+      "category": "security",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-108",
+      "name": "Marketing Frequency Cap Report",
+      "phase": 15,
+      "category": "security",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-109",
+      "name": "Contract Test Runner",
+      "phase": 16,
+      "category": "testing",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-110",
+      "name": "Synthetic Support Conversation Test",
+      "phase": 16,
+      "category": "testing",
+      "integrations": [
+        "anthropic",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "anthropic.reply"
+      ]
+    },
+    {
+      "id": "MX-111",
+      "name": "Sandbox Template Send Test",
+      "phase": 16,
+      "category": "testing",
+      "integrations": [
+        "whatsapp",
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "guarded",
+      "automated_detail": "stopped by policy.integration_disabled",
+      "live_verification": "not_verified",
+      "live_missing": [
+        "whatsapp.templates_list",
+        "whatsapp.send_test"
+      ]
+    },
+    {
+      "id": "MX-112",
+      "name": "Approval Flow Drill",
+      "phase": 16,
+      "category": "testing",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [
+        "campaign.launch"
+      ],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-113",
+      "name": "Latency and Error Budget Monitor",
+      "phase": 16,
+      "category": "testing",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-114",
+      "name": "Integration Status Recorder",
+      "phase": 16,
+      "category": "testing",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-115",
+      "name": "Launch Readiness Gate",
+      "phase": 17,
+      "category": "launch",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-116",
+      "name": "Post-Deploy Smoke Test",
+      "phase": 17,
+      "category": "launch",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-117",
+      "name": "Live Mode Request Assistant",
+      "phase": 17,
+      "category": "launch",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-118",
+      "name": "Rollback Watch",
+      "phase": 17,
+      "category": "launch",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-119",
+      "name": "Workflow Enablement Wave Planner",
+      "phase": 17,
+      "category": "launch",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [
+        "workflow.enable"
+      ],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    },
+    {
+      "id": "MX-120",
+      "name": "Launch Day Command Center",
+      "phase": 17,
+      "category": "launch",
+      "integrations": [
+        "internal"
+      ],
+      "approvals": [],
+      "implementation": "implemented",
+      "automated_test": "passed",
+      "automated_detail": "all steps ran",
+      "live_verification": "not_needed",
+      "live_missing": []
+    }
+  ]
+}

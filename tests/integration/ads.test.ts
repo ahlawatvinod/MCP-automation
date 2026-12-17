@@ -158,6 +158,12 @@ describe("ads", () => {
     await addMember(h, viewer.id, s.brand, "viewer");
     const r = await h.app.inject({ method: "GET", url: `/v1/brands/${s.brand}/ads/budget`, headers: bearer(viewer.token) });
     expect(r.json()).toMatchObject({ daily_cap_minor: 0, monthly_cap_minor: 0, days_left_in_month: 22 });
+    expect(r.json().spent_today_minor).toBe(0);
+    // Today's spend (brand timezone) comes from the read-only insights sync; other days do not count.
+    for (const [day, spend] of [["2026-12-10", 12_500], ["2026-12-09", 99_000]] as const)
+      await h.owner.query("INSERT INTO ad_insights_daily (brand_id, channel_account_id, external_campaign_id, day, currency, spend_minor) VALUES ($1,$2,'c1',$3,'INR',$4)", [s.brand, s.account, day, spend]);
+    const after = await h.app.inject({ method: "GET", url: `/v1/brands/${s.brand}/ads/budget`, headers: bearer(viewer.token) });
+    expect(after.json().spent_today_minor).toBe(12_500);
     const put = await h.app.inject({ method: "PUT", url: `/v1/brands/${s.brand}/ads/budget`, headers: bearer(viewer.token), payload: { daily_cap_minor: 1, monthly_cap_minor: 2 } });
     expect(put.statusCode).toBe(403);
   });

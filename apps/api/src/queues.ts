@@ -1,7 +1,7 @@
 import { Queue } from "bullmq";
 import type { JobQueue, QueueName } from "./deps.ts";
 
-export const QUEUE_NAMES: QueueName[] = ["outbound", "campaigns", "webhooks", "publishing", "kb", "workflows"];
+export const QUEUE_NAMES: QueueName[] = ["outbound", "campaigns", "webhooks", "publishing", "kb", "workflows", "meta"];
 
 export function redisConnection(url: string) {
   const u = new URL(url);

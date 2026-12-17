@@ -35,6 +35,8 @@ export interface SetupAction {
   /** True for destructive actions (dashboard asks for confirmation). */
   danger?: boolean;
   fields?: SetupField[];
+  /** Runs on one entry (sent as entryId); the dashboard shows it on the entries that list it. */
+  per_entry?: boolean;
 }
 
 export interface SetupItemStatus {
@@ -49,7 +51,7 @@ export interface SetupItemStatus {
   /** Granted vs required permissions, when the item has them. */
   permissions?: { required: string[]; granted: string[]; missing: string[] } | null;
   /** Sub-entries, e.g. each connected Facebook page. */
-  entries?: { id: string; label: string; state: SetupState; masked?: Record<string, string>; last_sync_at?: string | null; error?: SetupItemStatus["error"] }[];
+  entries?: { id: string; label: string; state: SetupState; masked?: Record<string, string>; last_sync_at?: string | null; error?: SetupItemStatus["error"]; actions?: SetupActionId[] }[];
 }
 
 export interface SetupActionResult {
@@ -81,11 +83,18 @@ export interface SetupItem {
   status(ctx: SetupContext): Promise<SetupItemStatus>;
   run(ctx: SetupContext, action: SetupActionId, input: Record<string, unknown>, entryId?: string): Promise<SetupActionResult>;
   /**
-   * Optional: actions that make network calls (test/refresh/permissions) may need to run
-   * outside the DB transaction. When set, the route calls run() with a short transaction for
-   * reads and this hook for the network part. Most items can ignore it.
+   * Optional: actions that make network calls (test/refresh/permissions) should not hold a
+   * transaction open. The route calls runDirect first, with no transaction; the item opens
+   * its own short ones (ctx.deps.db.platform / db.brand) around the call. Returning undefined
+   * falls through to run() inside a transaction. Most items can ignore it.
    */
+  runDirect?(ctx: SetupDirectContext, action: SetupActionId, input: Record<string, unknown>, entryId?: string): Promise<SetupActionResult | undefined>;
+  /** Shown for information only (e.g. live-safety summary); not counted in progress. */
+  informational?: boolean;
 }
+
+/** Context for runDirect: everything but the transaction. */
+export type SetupDirectContext = Omit<SetupContext, "tx">;
 
 const registry = new Map<string, SetupItem>();
 

@@ -1,0 +1,989 @@
+{
+  "generated_at": "2026-12-17T08:25:43.738Z",
+  "test": "tests/integration/workflow-coverage.test.ts",
+  "results": [
+    {
+      "id": "MX-001",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-002",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-003",
+      "status": "blocked",
+      "code": "platform.not_ready",
+      "message": "blocked: platform.not_ready",
+      "input_keys": []
+    },
+    {
+      "id": "MX-004",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-005",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-006",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-007",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-008",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-009",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "pages"
+      ]
+    },
+    {
+      "id": "MX-010",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-011",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "workflow_id",
+        "config"
+      ]
+    },
+    {
+      "id": "MX-012",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contacts"
+      ]
+    },
+    {
+      "id": "MX-013",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-014",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-015",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-016",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-017",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-018",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-019",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-020",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-021",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "provider",
+        "missing_scopes"
+      ]
+    },
+    {
+      "id": "MX-022",
+      "status": "blocked",
+      "code": "policy.credential_missing",
+      "message": "blocked: policy.credential_missing",
+      "input_keys": []
+    },
+    {
+      "id": "MX-023",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "name",
+        "category",
+        "language",
+        "components"
+      ]
+    },
+    {
+      "id": "MX-024",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "template_id",
+        "status"
+      ]
+    },
+    {
+      "id": "MX-025",
+      "status": "blocked",
+      "code": "policy.integration_disabled",
+      "message": "blocked: policy.integration_disabled",
+      "input_keys": [
+        "contactId",
+        "template_id"
+      ]
+    },
+    {
+      "id": "MX-026",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-027",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contactId",
+        "message_id",
+        "conversation_id"
+      ]
+    },
+    {
+      "id": "MX-028",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-029",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "conversation_id",
+        "contactId",
+        "message_id"
+      ]
+    },
+    {
+      "id": "MX-030",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-031",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "message_id"
+      ]
+    },
+    {
+      "id": "MX-032",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-033",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "lead_id",
+        "form_id",
+        "fields"
+      ]
+    },
+    {
+      "id": "MX-034",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "post_id",
+        "comment_id",
+        "text"
+      ]
+    },
+    {
+      "id": "MX-035",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "since"
+      ]
+    },
+    {
+      "id": "MX-036",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-037",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-038",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-039",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-040",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "conversation_id"
+      ]
+    },
+    {
+      "id": "MX-041",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "q"
+      ]
+    },
+    {
+      "id": "MX-042",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "approval_id"
+      ]
+    },
+    {
+      "id": "MX-043",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "title",
+        "content"
+      ]
+    },
+    {
+      "id": "MX-044",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "document_id",
+        "content"
+      ]
+    },
+    {
+      "id": "MX-045",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-046",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-047",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-048",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-049",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-050",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "conversation_id"
+      ]
+    },
+    {
+      "id": "MX-051",
+      "status": "blocked",
+      "code": "support.no_agents",
+      "message": "blocked: support.no_agents",
+      "input_keys": [
+        "conversation_id"
+      ]
+    },
+    {
+      "id": "MX-052",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-053",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-054",
+      "status": "blocked",
+      "code": "policy.integration_disabled",
+      "message": "blocked: policy.integration_disabled",
+      "input_keys": [
+        "conversation_id",
+        "order"
+      ]
+    },
+    {
+      "id": "MX-055",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "conversation_id"
+      ]
+    },
+    {
+      "id": "MX-056",
+      "status": "waiting",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "conversation_id",
+        "contactId"
+      ]
+    },
+    {
+      "id": "MX-057",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-058",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "name",
+        "template_id",
+        "audience_filter"
+      ]
+    },
+    {
+      "id": "MX-059",
+      "status": "blocked",
+      "code": "campaign.approved",
+      "message": "blocked: campaign.approved",
+      "input_keys": [
+        "campaign_id"
+      ]
+    },
+    {
+      "id": "MX-060",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-061",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "campaign_id"
+      ]
+    },
+    {
+      "id": "MX-062",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-063",
+      "status": "waiting",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "phone",
+        "cart_url"
+      ]
+    },
+    {
+      "id": "MX-064",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-065",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-066",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "lead_id"
+      ]
+    },
+    {
+      "id": "MX-067",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "phone",
+        "email",
+        "name",
+        "opt_in",
+        "page_url"
+      ]
+    },
+    {
+      "id": "MX-068",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contactId"
+      ]
+    },
+    {
+      "id": "MX-069",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-070",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "lead_id"
+      ]
+    },
+    {
+      "id": "MX-071",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "lead_id",
+        "score"
+      ]
+    },
+    {
+      "id": "MX-072",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contactId"
+      ]
+    },
+    {
+      "id": "MX-073",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "brief",
+        "channel_account_id"
+      ]
+    },
+    {
+      "id": "MX-074",
+      "status": "blocked",
+      "code": "policy.integration_disabled",
+      "message": "blocked: policy.integration_disabled",
+      "input_keys": [
+        "post_id"
+      ]
+    },
+    {
+      "id": "MX-075",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-076",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "comment_id",
+        "text"
+      ]
+    },
+    {
+      "id": "MX-077",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "post_id"
+      ]
+    },
+    {
+      "id": "MX-078",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-079",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "post_id"
+      ]
+    },
+    {
+      "id": "MX-080",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "ad_account_id",
+        "name",
+        "objective",
+        "daily_budget_minor"
+      ]
+    },
+    {
+      "id": "MX-081",
+      "status": "blocked",
+      "code": "ads.paused",
+      "message": "blocked: ads.paused",
+      "input_keys": [
+        "ad_campaign_id"
+      ]
+    },
+    {
+      "id": "MX-082",
+      "status": "failed",
+      "code": "conflict",
+      "message": "POST /v1/brands/{brandId}/ads/campaigns/{id}/request-activate answered 409: Ad campaign has not been created on Meta",
+      "input_keys": [
+        "ad_campaign_id"
+      ]
+    },
+    {
+      "id": "MX-083",
+      "status": "blocked",
+      "code": "policy.budget_blocked",
+      "message": "blocked: policy.budget_blocked",
+      "input_keys": [
+        "ad_campaign_id",
+        "daily_budget_minor"
+      ]
+    },
+    {
+      "id": "MX-084",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-085",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-086",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-087",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-088",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "phone",
+        "name",
+        "source"
+      ]
+    },
+    {
+      "id": "MX-089",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contactId",
+        "crm_stage"
+      ]
+    },
+    {
+      "id": "MX-090",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contactId"
+      ]
+    },
+    {
+      "id": "MX-091",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-092",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-093",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-094",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contactId",
+        "crm_stage"
+      ]
+    },
+    {
+      "id": "MX-095",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-096",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-097",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-098",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-099",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-100",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-101",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-102",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-103",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "phone",
+        "request"
+      ]
+    },
+    {
+      "id": "MX-104",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "contactId",
+        "purpose",
+        "status",
+        "source",
+        "evidence"
+      ]
+    },
+    {
+      "id": "MX-105",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-106",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-107",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-108",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-109",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-110",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-111",
+      "status": "blocked",
+      "code": "policy.integration_disabled",
+      "message": "blocked: policy.integration_disabled",
+      "input_keys": [
+        "contactId",
+        "template_id"
+      ]
+    },
+    {
+      "id": "MX-112",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-113",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-114",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-115",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-116",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-117",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-118",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    },
+    {
+      "id": "MX-119",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": [
+        "wave"
+      ]
+    },
+    {
+      "id": "MX-120",
+      "status": "succeeded",
+      "code": null,
+      "message": null,
+      "input_keys": []
+    }
+  ]
+}

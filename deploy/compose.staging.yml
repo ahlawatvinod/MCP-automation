@@ -1,0 +1,27 @@
+# Staging overlay: docker compose -f docker-compose.yml -f deploy/compose.staging.yml ...
+# (deploy/deploy.sh staging does this). Staging runs on its own server with its own hostnames
+# (automation-staging.mikxx.com, mcp-staging.mikxx.com), its own database and its own Meta
+# test assets. It can never deliver real messages: transport is forced to dry_run.
+x-staging-env: &staging-env
+  OUTBOUND_TRANSPORT: dry_run
+  MIKXX_ENVIRONMENT: staging
+
+services:
+  api:
+    environment: *staging-env
+    deploy:
+      resources:
+        limits: { memory: "512m", cpus: "0.75" }
+  worker:
+    environment: *staging-env
+    deploy:
+      resources:
+        limits: { memory: "512m", cpus: "0.75" }
+  postgres:
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=60", "-c", "log_min_duration_statement=1000"]
+    deploy:
+      resources:
+        limits: { memory: "1g", cpus: "1" }
+  backup:
+    environment:
+      BACKUP_RETENTION_DAYS: "7"

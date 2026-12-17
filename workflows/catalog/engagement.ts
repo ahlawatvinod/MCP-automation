@@ -449,7 +449,7 @@ export const ENGAGEMENT: Def[] = [
     flow: [
       code("Only messages carrying an ad referral", (c) => (c.input.referral && typeof c.input.referral === "object" ? c.input.referral : done("no ad referral"))),
       call("leadsCreate", "Create the lead with source click_to_whatsapp", (c) => ({ body: { source: "click_to_whatsapp", contact_id: c.input.contactId, payload: { referral: c.last } } })),
-      call("activitiesCreate", "Log the ad referral on the contact", (c) => ({ params: { id: c.input.contactId }, body: { type: "note", text: `Came from ad ${c.input.referral?.source_id ?? ""}`.trim() } })),
+      call("activitiesCreate", "Log the ad referral on the contact", (c) => ({ params: { id: c.input.contactId }, body: { kind: "note", summary: `Came from ad ${c.input.referral?.source_id ?? ""}`.trim() } })),
     ],
     integrations: ["whatsapp", "internal"], mcp: ["mikxx_leads_create", "mikxx_crm_add_activity"],
   },
@@ -479,7 +479,7 @@ export const ENGAGEMENT: Def[] = [
         if (sales.length === 0) done("no sales members");
         const h = [...String(c.input.lead_id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
         const owner = sales[h % sales.length];
-        return { type: "task", text: "Follow up new lead", assigned_to: owner?.user_id ?? owner?.id, due_at: new Date(c.now().getTime() + 4 * 3_600_000).toISOString() };
+        return { kind: "task", summary: "Follow up new lead", assigned_to: owner?.user_id ?? owner?.id, due_at: new Date(c.now().getTime() + 4 * 3_600_000).toISOString() };
       }),
       call("activitiesCreate", "Create the follow-up task", (c) => ({ params: { id: c.input.contactId } })),
     ],

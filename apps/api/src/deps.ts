@@ -4,7 +4,7 @@ import type { Db } from "./db.ts";
 /**
  * Service contracts shared by routes, the worker and tests. Implementations:
  *  - MetaGateway: integrations/meta/gateway.ts (real Graph API over fetch)
- *  - SupportAI:   ai/claude.ts (Anthropic SDK); ai/unavailable.ts when no key is configured
+ *  - SupportAI:   ai/claude.ts (Anthropic SDK, key per brand: services/ai-support.ts); ai/unavailable.ts
  *  - JobQueue:    queues.ts (BullMQ on Redis); tests use an in-memory queue
  * Tests inject fakes through buildApp({ deps }).
  */
@@ -102,11 +102,38 @@ export interface SupportReply {
   confidence: number;
   needs_human: boolean;
   cited_doc_ids: string[];
+  /** What the call used, as reported by the API (absent from implementations that make no call). */
+  usage?: SupportUsage;
+  /** Why the model stopped when no usable answer came back (refusal, max_tokens, no_output). */
+  stop?: "refusal" | "max_tokens" | "no_output" | null;
+}
+
+export interface SupportUsage {
+  model_requested: string;
+  /** Model that actually answered (differs when a server-side fallback ran). */
+  model_served: string | null;
+  request_id: string | null;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  stop_reason: string | null;
+  fallback_used: boolean;
+}
+
+/** Per-call choices resolved per brand (services/ai-support.ts). The key is never logged. */
+export interface SupportCallOptions {
+  apiKey?: string;
+  brandId?: string;
+  model?: string;
+  effort?: "low" | "medium" | "high" | "xhigh" | "max";
 }
 
 export interface SupportAI {
   readonly available: boolean;
-  generateSupportReply(input: SupportReplyInput): Promise<SupportReply>;
+  /** True when the implementation calls Anthropic and therefore needs a resolved API key. */
+  readonly needsKey?: boolean;
+  generateSupportReply(input: SupportReplyInput, opts?: SupportCallOptions): Promise<SupportReply>;
 }
 
 export interface JobQueue {
@@ -114,7 +141,7 @@ export interface JobQueue {
   close(): Promise<void>;
 }
 
-export type QueueName = "outbound" | "campaigns" | "webhooks" | "publishing" | "kb" | "workflows";
+export type QueueName = "outbound" | "campaigns" | "webhooks" | "publishing" | "kb" | "workflows" | "meta";
 
 export interface Deps {
   config: Config;

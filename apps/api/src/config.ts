@@ -26,8 +26,21 @@ const Env = z.object({
   CLAUDE_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("low"),
   AI_MIN_CONFIDENCE: z.coerce.number().min(0).max(1).default(0.6),
 
+  // Claude connector (OAuth). The API's PUBLIC_BASE_URL is the OAuth issuer; MCP_PUBLIC_URL is the
+  // MCP endpoint tokens are bound to (RFC 8707 resource). DASHBOARD_URL hosts the consent page
+  // (defaults to PUBLIC_BASE_URL). OAUTH_EXTRA_REDIRECT_URIS: comma list of exact redirect URIs
+  // allowed in dynamic client registration besides claude.ai's callback and loopback URIs.
+  MCP_PUBLIC_URL: z.string().url().default("http://localhost:8790/mcp"),
+  DASHBOARD_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  OAUTH_EXTRA_REDIRECT_URIS: z.string().default(""),
+
   // Delivery: when false, the dispatcher never calls Meta and records messages as dry_run.
   OUTBOUND_TRANSPORT: z.enum(["meta", "dry_run"]).default("dry_run"),
+
+  // AI (phase 18): default monthly AI budget per brand in USD until a brand sets its own
+  // (0 = humans handle everything), and the per-attempt Claude timeout.
+  AI_DEFAULT_MONTHLY_BUDGET_USD: z.coerce.number().min(0).max(100000).default(25),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(5000).max(600000).default(60000),
 });
 
 export type Config = z.infer<typeof Env>;

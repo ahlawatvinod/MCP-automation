@@ -1,7 +1,13 @@
-# Mikxx production stack. Only Caddy publishes ports (80/443); everything else stays on
-# the internal network. Copy .env.example to .env and fill every value before starting.
-#   docker compose up -d --build
-name: mikxx
+# Mikxx stack (production defaults). Only Caddy publishes ports (80/443); everything else
+# stays on the internal network. Copy .env.example to .env and fill every value first.
+#   production:  deploy/deploy.sh production      (or: docker compose up -d --build)
+#   staging:     deploy/deploy.sh staging         (adds deploy/compose.staging.yml)
+# Resource limits are sized for a 4 vCPU / 8 GB server; tune with the *_MEM / *_CPUS vars.
+name: ${COMPOSE_PROJECT_NAME:-mikxx}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
 
 x-app: &app
   build: { context: ., dockerfile: deploy/Dockerfile }
@@ -20,6 +26,7 @@ x-app: &app
   read_only: true
   tmpfs: [/tmp]
   security_opt: ["no-new-privileges:true"]
+  logging: *logging
 
 services:
   postgres:
@@ -34,16 +41,22 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
+    command: ["postgres", "-c", "shared_buffers=${PG_SHARED_BUFFERS:-512MB}", "-c", "max_connections=100", "-c", "log_min_duration_statement=2000"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d mikxx"]
       interval: 5s
       retries: 20
     networks: [internal]
+    shm_size: 256mb
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: "${POSTGRES_MEM:-2g}", cpus: "${POSTGRES_CPUS:-1.5}" }
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}", "--appendonly", "yes", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction"]
     volumes: [redisdata:/data]
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
@@ -52,6 +65,10 @@ services:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
     networks: [internal]
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: "512m", cpus: "0.5" }
 
   migrate:
     build: { context: ., dockerfile: deploy/Dockerfile }
@@ -64,14 +81,20 @@ services:
       postgres: { condition: service_healthy }
     networks: [internal]
     restart: "no"
+    logging: *logging
 
   api:
     <<: *app
     command: ["node", "--import", "tsx", "apps/api/src/main.ts"]
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/readyz || exit 1"]
       interval: 10s
+      timeout: 5s
       retries: 10
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { memory: "${API_MEM:-768m}", cpus: "${API_CPUS:-1}" }
 
   # Queues plus the built-in workflow engine (schedules, events, approvals resume).
   worker:
@@ -81,6 +104,16 @@ services:
       DATABASE_URL: postgres://mikxx_app:${MIKXX_DB_APP_PASSWORD}@postgres:5432/mikxx
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       ENGINE_ENABLED: "true"
+    # Liveness: the worker refreshes a heartbeat in Redis every sweep (20 s).
+    healthcheck:
+      test: ["CMD", "node", "--import", "tsx", "scripts/healthcheck-worker.ts"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits: { memory: "${WORKER_MEM:-768m}", cpus: "${WORKER_CPUS:-1}" }
 
   mcp:
     <<: *app
@@ -90,6 +123,59 @@ services:
       MCP_PORT: "8090"
     depends_on:
       api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits: { memory: "384m", cpus: "0.5" }
+
+  # Daily pg_dump (custom format), verified with pg_restore --list, kept BACKUP_RETENTION_DAYS.
+  # Copy ./backups off the server (see docs/DEPLOYMENT.md, backups).
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: mikxx
+      PGUSER: mikxx_owner
+      PGPASSWORD: ${MIKXX_DB_OWNER_PASSWORD}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - ./deploy/backup:/backup:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+      # The first dump of a fresh stack should contain the schema.
+      migrate: { condition: service_completed_successfully }
+    networks: [internal]
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: "512m", cpus: "0.5" }
+
+  # Checks API, MCP, worker heartbeat, queues and backup age every minute; posts state changes
+  # to ALERT_WEBHOOK_URL (any JSON webhook, e.g. a Slack incoming webhook). Logs only if unset.
+  monitor:
+    <<: *app
+    command: ["node", "--import", "tsx", "scripts/monitor.ts"]
+    environment:
+      DATABASE_URL: postgres://mikxx_app:${MIKXX_DB_APP_PASSWORD}@postgres:5432/mikxx
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      MONITOR_API_URL: http://api:8080
+      MONITOR_MCP_URL: http://mcp:8090
+      MONITOR_BACKUP_DIR: /backups
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups:ro
+    depends_on:
+      api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: "256m", cpus: "0.25" }
 
   caddy:
     build: { context: ., dockerfile: deploy/dashboard.Dockerfile }
@@ -98,15 +184,25 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       ACME_EMAIL: ${ACME_EMAIL}
-      ADMIN_HOST: ${ADMIN_HOST}
-      API_HOST: ${API_HOST}
-      MCP_HOST: ${MCP_HOST}
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+      AUTOMATION_HOST: ${AUTOMATION_HOST:?set AUTOMATION_HOST}
+      MCP_HOST: ${MCP_HOST:?set MCP_HOST}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
       - caddyconfig:/config
-    depends_on: [api, mcp]
+    depends_on:
+      api: { condition: service_healthy }
+      mcp: { condition: service_healthy }
     networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:2019/config/ > /dev/null || exit 1"]
+      interval: 30s
+      retries: 3
+    logging: *logging
+    deploy:
+      resources:
+        limits: { memory: "256m", cpus: "0.5" }
 
 networks:
   internal: {}

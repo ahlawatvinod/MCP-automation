@@ -44,32 +44,75 @@ export interface KbDocInput {
   status?: "draft" | "published" | "archived";
 }
 
-export async function createDocument(tx: Tx, brandId: string, d: KbDocInput, actor: { kind: "user" | "api_key" | "mcp" | "workflow"; id: string }) {
-  const doc = await one<{ id: string; version: number }>(
-    tx,
-    "INSERT INTO kb_documents (brand_id, title, source_url, tags, status) VALUES ($1,$2,$3,$4,$5) RETURNING *",
-    [brandId, d.title, d.source_url ?? null, d.tags ?? [], d.status ?? "published"],
-  );
-  const chunks = await writeChunks(tx, brandId, doc!.id, d.content);
-  await audit(tx, { brandId, actorKind: actor.kind, actorId: actor.id, action: "kb.document_created", targetType: "kb_document", targetId: doc!.id, metadata: { chunks } });
-  return { ...doc!, chunks };
+export type KbActor = { kind: "user" | "api_key" | "mcp" | "workflow"; id: string };
+
+/**
+ * Approval rule: only knowledge a person approved reaches Claude (searchKb reads published
+ * documents only). A signed-in person with kb.write publishes directly and is recorded as the
+ * approver. Machine clients (API keys, MCP, the workflow engine) can create drafts, edit
+ * (which takes a published document back to draft) and archive, but never publish.
+ */
+function isPerson(actor: KbActor): boolean {
+  return actor.kind === "user";
 }
 
-export async function updateDocument(tx: Tx, brandId: string, id: string, d: Partial<KbDocInput>, actor: { kind: "user" | "api_key" | "mcp" | "workflow"; id: string }) {
-  const doc = await one<{ id: string; version: number }>(
+export async function createDocument(tx: Tx, brandId: string, d: KbDocInput, actor: KbActor) {
+  const requested = d.status ?? "published";
+  const status = isPerson(actor) || requested === "archived" ? requested : "draft";
+  const approved = status === "published";
+  const doc = await one<{ id: string; version: number; status: string }>(
+    tx,
+    `INSERT INTO kb_documents (brand_id, title, source_url, tags, status, approved_by, approved_at, last_edited_by_kind)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+    [brandId, d.title, d.source_url ?? null, d.tags ?? [], status, approved ? actor.id : null, approved ? new Date() : null, actor.kind],
+  );
+  const chunks = await writeChunks(tx, brandId, doc!.id, d.content);
+  const reviewRequired = !isPerson(actor) && requested === "published";
+  await audit(tx, { brandId, actorKind: actor.kind, actorId: actor.id, action: "kb.document_created", targetType: "kb_document", targetId: doc!.id, metadata: { chunks, status, ...(reviewRequired ? { review_required: true } : {}) } });
+  return { ...doc!, chunks, review_required: reviewRequired };
+}
+
+export async function updateDocument(tx: Tx, brandId: string, id: string, d: Partial<KbDocInput>, actor: KbActor) {
+  const cur = await one<{ title: string; source_url: string | null; tags: string[]; status: "draft" | "published" | "archived" }>(
+    tx,
+    "SELECT title, source_url, tags, status FROM kb_documents WHERE id = $1 FOR UPDATE",
+    [id],
+  );
+  if (!cur) throw notFound("Document");
+  // A re-chunk with identical content (worker reindex) is not an edit.
+  const contentChanged = d.content !== undefined && d.content !== (await getDocumentContent(tx, id));
+  const edited =
+    contentChanged ||
+    (d.title !== undefined && d.title !== cur.title) ||
+    (d.source_url !== undefined && d.source_url !== cur.source_url) ||
+    (d.tags !== undefined && JSON.stringify(d.tags) !== JSON.stringify(cur.tags));
+
+  let status = d.status ?? cur.status;
+  let reviewRequired = false;
+  if (!isPerson(actor) && status === "published" && (cur.status !== "published" || edited)) {
+    status = "draft";
+    reviewRequired = true;
+  }
+  // Approval stamp: kept while a published document is unchanged, renewed when a person
+  // publishes or edits it, cleared whenever it is not published.
+  const approve = status === "published" && isPerson(actor) && (cur.status !== "published" || edited);
+  const keep = status === "published" && !approve;
+  const doc = await one<{ id: string; version: number; status: string }>(
     tx,
     `UPDATE kb_documents SET title = coalesce($2, title), source_url = coalesce($3, source_url), tags = coalesce($4, tags),
-       status = coalesce($5, status), version = version + 1 WHERE id = $1 RETURNING *`,
-    [id, d.title ?? null, d.source_url ?? null, d.tags ?? null, d.status ?? null],
+       status = $5, version = version + 1, last_edited_by_kind = $8,
+       approved_by = CASE WHEN $6 THEN $7::uuid WHEN $9 THEN approved_by ELSE NULL END,
+       approved_at = CASE WHEN $6 THEN now() WHEN $9 THEN approved_at ELSE NULL END
+     WHERE id = $1 RETURNING *`,
+    [id, d.title ?? null, d.source_url ?? null, d.tags ?? null, status, approve, approve ? actor.id : null, actor.kind, keep],
   );
-  if (!doc) throw notFound("Document");
   let chunks: number | undefined;
   if (d.content !== undefined) {
     await tx.query("DELETE FROM kb_chunks WHERE document_id = $1", [id]);
     chunks = await writeChunks(tx, brandId, id, d.content);
   }
-  await audit(tx, { brandId, actorKind: actor.kind, actorId: actor.id, action: "kb.document_updated", targetType: "kb_document", targetId: id, metadata: { version: doc.version, chunks } });
-  return { ...doc, chunks };
+  await audit(tx, { brandId, actorKind: actor.kind, actorId: actor.id, action: "kb.document_updated", targetType: "kb_document", targetId: id, metadata: { version: doc!.version, chunks, status, ...(approve ? { approved: true } : {}), ...(reviewRequired ? { review_required: true } : {}) } });
+  return { ...doc!, chunks, review_required: reviewRequired };
 }
 
 async function writeChunks(tx: Tx, brandId: string, documentId: string, content: string): Promise<number> {

@@ -48,15 +48,24 @@ export interface CampaignRow {
   updated_at: Date;
 }
 
-/** Weekly marketing cap: brand setting overrides the platform default. */
+/**
+ * Weekly marketing cap per contact, shared by campaigns and messaging.loadOutboundFacts.
+ * A brand may lower the platform cap, never raise it. Brand values are read from
+ * settings.marketing_per_contact_per_week (written by the consent policy setup item),
+ * settings.consent.current.marketing_per_contact_per_week and
+ * settings.consent.marketing_frequency_cap_per_week; the lowest valid value wins.
+ */
 export async function marketingCap(tx: Tx, brandId: string): Promise<number> {
-  // Same rule as messaging.loadOutboundFacts: a brand may lower the platform cap, never raise it.
   const limits = await platformSetting<Record<string, unknown>>(tx, "default_rate_limits", {});
   const n = Number(limits.marketing_per_contact_per_week);
   const platformCap = Number.isInteger(n) && n > 0 ? n : 2;
   const brand = await one<{ settings: Record<string, unknown> }>(tx, "SELECT settings FROM brands WHERE id = $1", [brandId]);
-  const fromBrand = Number(brand?.settings?.marketing_per_contact_per_week);
-  return Number.isFinite(fromBrand) && fromBrand >= 0 ? Math.min(platformCap, fromBrand) : platformCap;
+  const consent = (brand?.settings?.consent ?? {}) as { marketing_frequency_cap_per_week?: unknown; current?: { marketing_per_contact_per_week?: unknown } };
+  const own = [brand?.settings?.marketing_per_contact_per_week, consent.marketing_frequency_cap_per_week, consent.current?.marketing_per_contact_per_week]
+    .filter((v) => v !== null && v !== undefined && v !== "")
+    .map(Number)
+    .filter((v) => Number.isFinite(v) && v >= 0);
+  return Math.min(platformCap, ...own.map((v) => Math.floor(v)));
 }
 
 /** Resolves who the campaign may reach right now, with the reason each excluded contact is out. */

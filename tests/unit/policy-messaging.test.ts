@@ -60,11 +60,23 @@ describe("WhatsApp outbound policy", () => {
     expect(denied(facts({ purpose: "marketing", contact: { marketingConsent: "granted" } }))).toBe("template_required");
   });
 
-  it("blocks everything except non-marketing templates after opt-out", () => {
-    const optedOut = { optedOutAt: hoursAgo(2) };
+  it("blocks every business-initiated message after opt-out, templates included", () => {
+    // Opted out after the customer's last message: nothing goes out.
+    const optedOut = { optedOutAt: hoursAgo(0.5), lastInboundAt: hoursAgo(1) };
     expect(denied(facts({ contact: optedOut }))).toBe("opted_out");
     expect(denied(facts({ kind: "template", purpose: "marketing", contact: { ...optedOut, marketingConsent: "granted" }, template: { status: "APPROVED", category: "MARKETING" } }))).toBe("opted_out");
-    expect(decideOutbound(facts({ kind: "template", purpose: "transactional", contact: optedOut, template: { status: "APPROVED", category: "AUTHENTICATION" } })).allow).toBe(true);
+    expect(denied(facts({ kind: "template", purpose: "transactional", contact: optedOut, template: { status: "APPROVED", category: "AUTHENTICATION" } }))).toBe("opted_out");
+    expect(denied(facts({ kind: "template", purpose: "transactional", contact: optedOut, template: { status: "APPROVED", category: "UTILITY" } }))).toBe("opted_out");
+    // The STOP message itself (same instant) does not reopen anything.
+    expect(denied(facts({ contact: { optedOutAt: hoursAgo(1), lastInboundAt: hoursAgo(1) } }))).toBe("opted_out");
+  });
+
+  it("after opt-out, a new customer message allows only a free-form service reply inside its window", () => {
+    const wroteAgain = { optedOutAt: hoursAgo(2), lastInboundAt: hoursAgo(1) };
+    expect(decideOutbound(facts({ contact: wroteAgain })).allow).toBe(true);
+    expect(denied(facts({ kind: "template", purpose: "transactional", contact: wroteAgain, template: { status: "APPROVED", category: "UTILITY" } }))).toBe("opted_out");
+    expect(denied(facts({ purpose: "marketing", contact: { ...wroteAgain, marketingConsent: "granted" } }))).toBe("opted_out");
+    expect(denied(facts({ contact: { optedOutAt: hoursAgo(30), lastInboundAt: hoursAgo(25) } }))).toBe("outside_service_window");
   });
 
   it("enforces the weekly marketing frequency cap", () => {

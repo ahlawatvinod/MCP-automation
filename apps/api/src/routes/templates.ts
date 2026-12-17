@@ -8,6 +8,7 @@ import { badRequest, conflict, notFound } from "../errors.ts";
 import { BrandParams, IdParams, Paging, doc, parse } from "../http.ts";
 import { approvalSummary, registerExecutor, requestApproval } from "../services/approvals.ts";
 import { channelCredentials, getChannel } from "../services/credentials.ts";
+import { pauseCampaignsForTemplate } from "../services/whatsapp.ts";
 
 const Component = z.object({ type: z.string().min(1).max(20) }).passthrough();
 const NewTemplate = z.object({
@@ -149,6 +150,7 @@ export default async function templateRoutes(app: FastifyInstance): Promise<void
           else updated++;
           if (res && before && before.status !== res.status) {
             await emitEvent(tx, brandId, "template.status_changed", { template_id: res.id, status: res.status, previous: before.status, reason: (t as { rejected_reason?: string }).rejected_reason ?? null });
+            await pauseCampaignsForTemplate(tx, brandId, res.id, res.status);
           }
         }
         await audit(tx, { brandId, actorKind: a.kind, actorId: a.id, action: "template.synced", targetType: "channel_account", targetId: waba.id, metadata: { created, updated } });

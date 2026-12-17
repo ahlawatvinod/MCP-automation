@@ -15,13 +15,19 @@ import {
   TrendingUp,
   Workflow,
 } from "lucide-react";
+import { Cable } from "lucide-react";
+import { Bot } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { get } from "./api.ts";
 import { AdminPage } from "./pages/Admin.tsx";
 import { AdsPage } from "./pages/Ads.tsx";
+import { AiPage } from "./pages/Ai.tsx";
 import { ApprovalsPage } from "./pages/Approvals.tsx";
 import { AuditPage } from "./pages/Audit.tsx";
+import { ConnectPage } from "./pages/Connect.tsx";
+import { ConnectionsPage } from "./pages/Connections.tsx";
 import { CampaignsPage } from "./pages/Campaigns.tsx";
 import { ContactsPage } from "./pages/Contacts.tsx";
 import { ConversationsPage } from "./pages/Conversations.tsx";
@@ -32,6 +38,8 @@ import { OverviewPage } from "./pages/Overview.tsx";
 import { SignInPage } from "./pages/SignIn.tsx";
 import { SocialPage } from "./pages/Social.tsx";
 import { WorkflowsPage } from "./pages/Workflows.tsx";
+import { SetupPage } from "./pages/Setup.tsx";
+import { InvitePage } from "./pages/setup/Invite.tsx";
 import { SessionProvider, useSession } from "./session.tsx";
 import { Chip, IconButton, Select, ToastProvider } from "./ui.tsx";
 
@@ -47,7 +55,9 @@ const NAV = [
   { to: "/leads", icon: TrendingUp, label: "Leads & CRM" },
   { to: "/workflows", icon: Workflow, label: "Workflows" },
   { to: "/integrations", icon: Plug, label: "Integrations" },
+  { to: "/ai", icon: Bot, label: "AI" },
   { to: "/audit", icon: ScrollText, label: "Audit" },
+  { to: "/connections", icon: Cable, label: "Connected apps" },
 ];
 
 function Shell() {
@@ -83,6 +93,11 @@ function Shell() {
           </NavLink>
         ))}
         <span className="spacer" />
+        {me.is_superadmin && (
+          <NavLink to="/setup" aria-label="Setup" data-tip="Setup" className={({ isActive }) => (isActive ? "active" : "")}>
+            <ListChecks size={20} aria-hidden />
+          </NavLink>
+        )}
         {me.is_superadmin && (
           <NavLink to="/admin" aria-label="Admin" data-tip="Admin" className={({ isActive }) => (isActive ? "active" : "")}>
             <Shield size={20} aria-hidden />
@@ -123,8 +138,12 @@ function Shell() {
           <Route path="/leads" element={<LeadsPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/integrations" element={<IntegrationsPage />} />
+          <Route path="/ai" element={<AiPage />} />
           <Route path="/audit" element={<AuditPage />} />
+          <Route path="/connect" element={<ConnectPage />} />
+          <Route path="/connections" element={<ConnectionsPage />} />
           <Route path="/admin" element={me.is_superadmin ? <AdminPage /> : <Navigate to="/" />} />
+          <Route path="/setup" element={<SetupPage />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </div>
@@ -134,6 +153,8 @@ function Shell() {
 
 function Gate() {
   const { me } = useSession();
+  // One-time invite links open without a session.
+  if (window.location.pathname === "/invite") return <InvitePage />;
   return me ? <Shell /> : <SignInPage />;
 }
 

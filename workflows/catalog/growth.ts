@@ -302,7 +302,7 @@ export const GROWTH: Def[] = [
       code("Look up the playbook for the new stage", (c) => {
         const step = obj(obj(c.config.playbook)[c.input.crm_stage]);
         if (!step.task) done("no playbook step for this stage");
-        return { type: "task", text: String(step.task), due_at: new Date(c.now().getTime() + num(step.due_hours, 24) * 3_600_000).toISOString() };
+        return { kind: "task", summary: String(step.task), due_at: new Date(c.now().getTime() + num(step.due_hours, 24) * 3_600_000).toISOString() };
       }),
       call("activitiesCreate", "Create the follow-up task", (c) => ({ params: { id: c.input.contactId } })),
     ],
@@ -314,7 +314,7 @@ export const GROWTH: Def[] = [
     trigger: event("campaign.replied"),
     inputs: { contactId: "uuid!", campaign_id: "uuid" },
     flow: [
-      call("activitiesCreate", "Create a follow-up task", (c) => ({ params: { id: c.input.contactId }, body: { type: "task", text: `Replied to campaign ${c.input.campaign_id ?? ""}`.trim(), due_at: new Date(c.now().getTime() + 86_400_000).toISOString() } })),
+      call("activitiesCreate", "Create a follow-up task", (c) => ({ params: { id: c.input.contactId }, body: { kind: "task", summary: `Replied to campaign ${c.input.campaign_id ?? ""}`.trim(), due_at: new Date(c.now().getTime() + 86_400_000).toISOString() } })),
       call("contactStage", "Move to contacted", (c) => ({ params: { id: c.input.contactId }, body: { crm_stage: "contacted" } })),
     ],
     integrations: ["internal"], mcp: ["mikxx_crm_add_activity", "mikxx_crm_set_stage"],
@@ -376,7 +376,7 @@ export const GROWTH: Def[] = [
       code("Only for won with a template configured", (c) => (c.input.crm_stage === "won" && c.config.template_id ? c.input : done("not a won stage or no template"))),
       sub("SW-005", "Check consent", (c) => ({ contactId: c.input.contactId, purpose: "transactional" })),
       branch("allowed", (c) => c.last.allowed === true, sub("SW-006", "Send the thank-you template", (c) => ({ contactId: c.input.contactId, kind: "template", purpose: "transactional", template_id: c.config.template_id }))),
-      call("activitiesCreate", "Log the outcome", (c) => ({ params: { id: c.input.contactId }, body: { type: "note", text: c.results["1"]?.allowed ? "Thank-you message sent" : "Thank-you not sent (no consent)" } })),
+      call("activitiesCreate", "Log the outcome", (c) => ({ params: { id: c.input.contactId }, body: { kind: "note", summary: c.results["1"]?.allowed ? "Thank-you message sent" : "Thank-you not sent (no consent)" } })),
     ],
     depends: ["MX-089"],
     integrations: ["whatsapp", "internal"], mcp: ["mikxx_messages_send", "mikxx_crm_add_activity"], config: { template_id: null },

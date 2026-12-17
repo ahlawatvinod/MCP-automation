@@ -8,3 +8,7 @@ coverage/
 *.log
 apps/dashboard/dist/
 reports/tmp/
+.deploy/
+backups/
+.env.production
+.env.staging

@@ -7,10 +7,12 @@ import { buildProductionDeps, onShutdown } from "../../api/src/main.ts";
 import { QUEUE_NAMES, redisConnection } from "../../api/src/queues.ts";
 import { expireStaleApprovals, makeProcessors, RetryLater } from "./processors.ts";
 import { BrandRateLimiter } from "./rate-limit.ts";
+import { beat } from "./heartbeat.ts";
 import { buildApp } from "../../api/src/app.ts";
 import { EngineHost } from "../../api/src/engine/host.ts";
+import { scheduleDailyMetaSync } from "../../api/src/services/meta-sync.ts";
 
-const CONCURRENCY: Record<QueueName, number> = { outbound: 20, webhooks: 10, campaigns: 2, publishing: 2, kb: 2, workflows: 5 };
+const CONCURRENCY: Record<QueueName, number> = { outbound: 20, webhooks: 10, campaigns: 2, publishing: 2, kb: 2, workflows: 5, meta: 2 };
 // Every 20s: approval expiry, cron schedules (idempotent per minute) and run resumption.
 const SWEEP_EVERY_MS = 20_000;
 
@@ -58,11 +60,19 @@ async function main() {
   });
 
   const sweep = async () => {
+    await beat(redis, { engine: Boolean(engine) }).catch((e) => log("warn", "heartbeat failed", { error: (e as Error).message }));
     try {
       const n = await expireStaleApprovals(deps);
       if (n) log("info", "expired stale approvals", { count: n });
     } catch (e) {
       log("error", "approval sweep failed", { error: (e as Error).message });
+    }
+    try {
+      // Daily read-only Meta sync at ~02:30 brand time (idempotent per brand-local day).
+      const n = await scheduleDailyMetaSync(deps);
+      if (n) log("info", "meta sync queued", { brands: n });
+    } catch (e) {
+      log("error", "meta sync scheduling failed", { error: (e as Error).message });
     }
     if (engine) {
       try {

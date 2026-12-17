@@ -42,7 +42,7 @@ export const EVENT_PAYLOAD_KEYS: Record<EngineEventName, readonly string[] | nul
   "lead.created": ["lead_id", "contactId", "source", "consent_marketing"],
   "lead.scored": ["lead_id", "contactId", "score", "status"],
   "leadgen.received": ["lead_id", "leadgen_id", "form_id", "page_id", "ad_id", "fields"],
-  "comment.received": null, // page/IG comment webhooks are not subscribed yet
+  "comment.received": ["comment_id", "external_comment_id", "post_id", "platform", "channel_id", "parent_comment_id", "text"], // services/comments.ts
   "approval.decided": ["approval_id", "action", "status"],
   "conversation.escalated": ["conversation_id", "escalation_id", "reason", "priority"],
   "escalation.resolved": ["escalation_id", "conversation_id", "contactId"],
@@ -51,7 +51,7 @@ export const EVENT_PAYLOAD_KEYS: Record<EngineEventName, readonly string[] | nul
   "campaign.replied": ["contactId", "campaign_id", "conversation_id"],
   "social.published": ["post_id", "channel", "external_post_id"],
   "social.publish_failed": ["post_id", "error"],
-  "ad.spend_updated": null, // no spend ingestion yet (Marketing API insights sync is a later step)
+  "ad.spend_updated": ["day", "since", "until", "currency", "spent_day_minor", "month_spent_minor", "daily_cap_minor", "monthly_cap_minor", "daily_cap_exceeded", "monthly_cap_exceeded", "other_currency_rows", "escalation_ids"], // services/meta-sync.ts
   "integration.test_failed": ["provider", "error", "missing_scopes"],
   "contact.stage_changed": ["contactId", "crm_stage", "previous"],
   "deploy.completed": null, // sent by the deploy pipeline through the run endpoint

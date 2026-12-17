@@ -1,10 +1,13 @@
 import { emitEvent } from "../engine/events.ts";
-import { detectConsentKeyword, postCheckModel, preCheckInbound, type EscalationReason } from "@mikxx/core";
+import { detectConsentKeyword, metaErrorHandling, postCheckModel, preCheckInbound, type EscalationReason } from "@mikxx/core";
 import { audit, many, one, type Tx } from "../db.ts";
 import type { Deps, SupportReplyInput } from "../deps.ts";
+import { runBrandSupportAI } from "./ai-support.ts";
 import { searchKb } from "./kb.ts";
 import { ingestMetaLead } from "./leads.ts";
-import { sendMessage } from "./messaging.ts";
+import { markFailed, sendMessage } from "./messaging.ts";
+import { applyTemplateWebhook, TEMPLATE_FIELDS, type TemplateWebhookEvent } from "./whatsapp.ts";
+import { handleComment, splitComment, type CommentEvent } from "./comments.ts";
 
 /**
  * Meta webhook intake. The HTTP route splits a delivery into single events, stores each in
@@ -18,12 +21,18 @@ export type WebhookEvent =
       contact: { wa_id: string; name?: string };
       message: Record<string, unknown> & { id: string; from: string; timestamp?: string; type: string };
     }
-  | { type: "status"; phone_number_id: string; status: { id: string; status: string; timestamp?: string; recipient_id?: string; errors?: unknown[] } }
-  | { type: "leadgen"; page_id: string; form_id?: string; leadgen_id: string; ad_id?: string };
+  | {
+      type: "status";
+      phone_number_id: string;
+      status: { id: string; status: string; timestamp?: string; recipient_id?: string; errors?: unknown[]; conversation?: unknown; pricing?: unknown };
+    }
+  | TemplateWebhookEvent
+  | { type: "leadgen"; page_id: string; form_id?: string; leadgen_id: string; ad_id?: string }
+  | CommentEvent;
 
 export interface SplitEvent {
   key: string;
-  kind: "whatsapp_phone" | "facebook_page" | null;
+  kind: "whatsapp_phone" | "facebook_page" | "instagram_account" | "waba" | null;
   externalId: string | null;
   object: string;
   event: WebhookEvent | { type: "unsupported"; field?: string };
@@ -54,6 +63,17 @@ export function splitWebhook(body: unknown): SplitEvent[] {
         for (const s of (v.statuses as { id: string; status: string; timestamp?: string }[] | undefined) ?? []) {
           out.push({ key: `wa:status:${s.id}:${s.status}`, kind: "whatsapp_phone", externalId: pnid, object, event: { type: "status", phone_number_id: pnid, status: s } });
         }
+      } else if (object === "whatsapp_business_account" && (TEMPLATE_FIELDS as readonly string[]).includes(String(change.field))) {
+        // Template status / category / quality: routed to the brand owning the WABA (entry.id).
+        const wabaId = String(entry.id ?? "");
+        const time = Number((entry as { time?: number }).time) || null;
+        out.push({
+          key: `wa:tmpl:${change.field}:${wabaId}:${hashish(JSON.stringify(v))}:${time ?? ""}`,
+          kind: "waba",
+          externalId: wabaId,
+          object,
+          event: { type: "template", field: change.field as TemplateWebhookEvent["field"], waba_id: wabaId, time, value: v },
+        });
       } else if (object === "page" && change.field === "leadgen") {
         const pageId = String(v.page_id ?? entry.id ?? "");
         const leadgenId = String(v.leadgen_id ?? "");
@@ -65,6 +85,8 @@ export function splitWebhook(body: unknown): SplitEvent[] {
           object,
           event: { type: "leadgen", page_id: pageId, form_id: v.form_id ? String(v.form_id) : undefined, leadgen_id: leadgenId, ad_id: v.ad_id ? String(v.ad_id) : undefined },
         });
+      } else if (splitComment(object, entry, change)) {
+        out.push(splitComment(object, entry, change)!); // page feed / IG comments: services/comments.ts
       } else {
         // Stored for audit; not processed (e.g. account_update, template status, IG messaging).
         // Template status updates are pulled by /templates/sync; the raw event is kept for traceability.
@@ -119,11 +141,15 @@ export interface ProcessOutcome {
 /** Worker/test entry: processes one stored event. Safe to call twice (no-op when done). */
 export async function processWebhookEvent(deps: Deps, eventId: number): Promise<ProcessOutcome> {
   const row = await deps.db.platform((tx) =>
-    one<{ id: number; brand_id: string | null; payload: WebhookEvent; processed_at: Date | null }>(tx, "SELECT id, brand_id, payload, processed_at FROM webhook_events WHERE id = $1", [eventId]),
+    one<{ id: number; brand_id: string | null; payload: WebhookEvent; processed_at: Date | null; received_at: Date }>(
+      tx,
+      "SELECT id, brand_id, payload, processed_at, received_at FROM webhook_events WHERE id = $1",
+      [eventId],
+    ),
   );
   if (!row || row.processed_at || !row.brand_id) return { eventId, handled: "skipped" };
   try {
-    const outcome = await handleEvent(deps, row.brand_id, row.payload);
+    const outcome = await handleEvent(deps, row.brand_id, row.payload, row.received_at);
     await deps.db.platform((tx) => tx.query("UPDATE webhook_events SET processed_at = now(), error = NULL WHERE id = $1", [eventId]));
     return { eventId, ...outcome };
   } catch (e) {
@@ -132,32 +158,71 @@ export async function processWebhookEvent(deps: Deps, eventId: number): Promise<
   }
 }
 
-async function handleEvent(deps: Deps, brandId: string, ev: WebhookEvent): Promise<Omit<ProcessOutcome, "eventId">> {
-  if (ev.type === "status") return handleStatus(deps, brandId, ev);
+async function handleEvent(deps: Deps, brandId: string, ev: WebhookEvent, receivedAt: Date): Promise<Omit<ProcessOutcome, "eventId">> {
+  if (ev.type === "status") return handleStatus(deps, brandId, ev, receivedAt);
+  if (ev.type === "template") return applyTemplateWebhook(deps, brandId, ev);
   if (ev.type === "leadgen") return handleLead(deps, brandId, ev);
   if (ev.type === "message") return handleInboundMessage(deps, brandId, ev);
+  if (ev.type === "comment") return handleComment(deps, brandId, ev);
   return { handled: "unsupported" };
 }
 
 const STATUS_RANK: Record<string, number> = { queued: 0, dry_run: 0, sent: 1, delivered: 2, read: 3, failed: 4 };
 
-async function handleStatus(deps: Deps, brandId: string, ev: Extract<WebhookEvent, { type: "status" }>) {
-  const next = ev.status.status;
+/** A status may beat our own write of wa_message_id after the send; retry this long, then give up. */
+const STATUS_WAIT_MS = 10 * 60_000;
+
+async function handleStatus(deps: Deps, brandId: string, ev: Extract<WebhookEvent, { type: "status" }>, receivedAt: Date) {
+  const s = ev.status;
+  const next = s.status;
   if (!(next in STATUS_RANK)) return { handled: "status_ignored" };
-  await deps.db.brand(brandId, async (tx) => {
-    const m = await one<{ id: string; status: string }>(tx, "SELECT id, status FROM messages WHERE wa_message_id = $1 FOR UPDATE", [ev.status.id]);
-    if (!m) return;
-    // Statuses can arrive out of order; only move forward. "failed" always wins.
-    if (next !== "failed" && (STATUS_RANK[m.status] ?? 0) >= STATUS_RANK[next]!) return;
-    await tx.query("UPDATE messages SET status = $2, error = CASE WHEN $2 = 'failed' THEN $3::jsonb ELSE error END WHERE id = $1", [
-      m.id, next, JSON.stringify({ errors: ev.status.errors ?? [] }),
-    ]);
-    if (next === "failed") {
-      await audit(tx, { brandId, actorKind: "webhook", action: "message.failed", targetType: "message", targetId: m.id, metadata: { errors: ev.status.errors ?? [] } });
-      await emitEvent(tx, brandId, "message.failed", { message_id: m.id, errors: ev.status.errors ?? [] });
+  const ts = Number(s.timestamp) * 1000;
+  const at = Number.isFinite(ts) && ts > 0 ? new Date(ts) : deps.now();
+  const applied = await deps.db.brand(brandId, async (tx) => {
+    const m = await one<{ id: string; status: string; delivery: Record<string, unknown> | null }>(
+      tx,
+      "SELECT id, status, delivery FROM messages WHERE wa_message_id = $1 FOR UPDATE",
+      [s.id],
+    );
+    if (!m) return "missing" as const;
+    // Conversation and pricing facts (origin, expiry, billable, category) whenever Meta sends them.
+    if (s.conversation || s.pricing) {
+      await tx.query("UPDATE messages SET delivery = $2 WHERE id = $1", [
+        m.id, { ...(m.delivery ?? {}), ...(s.conversation ? { conversation: s.conversation } : {}), ...(s.pricing ? { pricing: s.pricing } : {}) },
+      ]);
     }
+    // Statuses arrive out of order: only move forward; "failed" wins over anything but itself.
+    if (m.status === "failed" || (next !== "failed" && (STATUS_RANK[m.status] ?? 0) >= STATUS_RANK[next]!)) return "stale" as const;
+    if (next === "failed") {
+      const errors = (s.errors ?? []) as { code?: number; title?: string; message?: string; error_data?: { details?: string } }[];
+      const first = errors[0] ?? {};
+      const handling = metaErrorHandling(typeof first.code === "number" ? first.code : null);
+      await markFailed(
+        tx, deps, brandId, m.id,
+        {
+          code: first.code ?? null,
+          title: first.title ?? null,
+          details: first.error_data?.details ?? first.message ?? null,
+          errors,
+          reason: handling.reason,
+          ...(handling.action === "fail" && handling.needsTemplate ? { needs_template: true } : {}),
+          // Rate-limit failures after Meta accepted the message are not re-sent automatically.
+          ...(handling.action === "retry" ? { retryable: true } : {}),
+        },
+        handling.action === "fail" && handling.marketingOptOut === true,
+        at,
+      );
+    } else {
+      await tx.query("UPDATE messages SET status = $2, status_at = $3 WHERE id = $1", [m.id, next, at]);
+      await tx.query("UPDATE campaign_recipients SET status = 'sent' WHERE message_id = $1 AND status = 'queued'", [m.id]);
+    }
+    return "applied" as const;
   });
-  return { handled: `status_${next}` };
+  if (applied === "missing") {
+    if (deps.now().getTime() - new Date(receivedAt).getTime() < STATUS_WAIT_MS) throw new Error("Status for a message not recorded yet; retrying");
+    return { handled: "status_unknown_message" };
+  }
+  return { handled: applied === "stale" ? `status_${next}_stale` : `status_${next}` };
 }
 
 async function handleLead(deps: Deps, brandId: string, ev: Extract<WebhookEvent, { type: "leadgen" }>) {
@@ -178,7 +243,9 @@ function messageText(m: Record<string, unknown>): string | null {
   return null;
 }
 
-const KINDS = new Set(["text", "image", "document", "audio", "video", "interactive", "reaction", "location"]);
+const KINDS = new Set(["text", "image", "document", "audio", "video", "interactive", "reaction", "location", "system"]);
+/** Stored kind for Meta message types outside the column's set (raw payload is kept in body). */
+const KIND_ALIASES: Record<string, string> = { sticker: "image", button: "interactive" };
 
 async function handleInboundMessage(deps: Deps, brandId: string, ev: Extract<WebhookEvent, { type: "message" }>) {
   const text = messageText(ev.message);
@@ -207,24 +274,48 @@ async function handleInboundMessage(deps: Deps, brandId: string, ev: Extract<Web
     if (!conv) {
       conv = await one(tx, "INSERT INTO conversations (brand_id, contact_id) VALUES ($1,$2) RETURNING id, status, ai_enabled", [brandId, contact!.id]);
     }
-    await tx.query("UPDATE conversations SET last_message_at = $2 WHERE id = $1", [conv!.id, sentAt]);
+    // Out-of-order delivery must not move the conversation's clock backwards.
+    await tx.query("UPDATE conversations SET last_message_at = GREATEST(coalesce(last_message_at, $2), $2) WHERE id = $1", [conv!.id, sentAt]);
     const ins = await one<{ id: string }>(
       tx,
       `INSERT INTO messages (brand_id, conversation_id, contact_id, direction, kind, body, wa_message_id, status, created_at)
        VALUES ($1,$2,$3,'inbound',$4,$5,$6,'received',$7) ON CONFLICT (wa_message_id) DO NOTHING RETURNING id`,
-      [brandId, conv!.id, contact!.id, KINDS.has(ev.message.type) ? ev.message.type : "text", ev.message, ev.message.id, sentAt],
+      [brandId, conv!.id, contact!.id, KINDS.has(ev.message.type) ? ev.message.type : (KIND_ALIASES[ev.message.type] ?? "text"), ev.message, ev.message.id, sentAt],
     );
     if (!ins) return { duplicate: true as const };
 
-    const keyword = detectConsentKeyword(text);
-    if (keyword) {
+    // Click-to-WhatsApp ads: keep the first ad referral on the contact (source attribution).
+    const referral = (ev.message as { referral?: Record<string, unknown> }).referral;
+    if (referral && typeof referral === "object") {
       await tx.query(
-        `INSERT INTO consent_events (brand_id, contact_id, channel, purpose, status, source, evidence)
-         VALUES ($1,$2,'whatsapp','marketing',$3,'whatsapp_keyword',$4)`,
-        [brandId, contact!.id, keyword === "opt_out" ? "revoked" : "granted", { message_id: ev.message.id, text, received_at: sentAt }],
+        "UPDATE contacts SET attributes = attributes || jsonb_build_object('first_referral', $2::jsonb) WHERE id = $1 AND NOT attributes ? 'first_referral'",
+        [contact!.id, { ...referral, received_at: sentAt }],
       );
-      await tx.query("UPDATE contacts SET opted_out_at = $2 WHERE id = $1", [contact!.id, keyword === "opt_out" ? sentAt : null]);
-      await audit(tx, { brandId, actorKind: "webhook", action: keyword === "opt_out" ? "consent.opt_out" : "consent.opt_in", targetType: "contact", targetId: contact!.id, metadata: { source: "whatsapp_keyword" } });
+    }
+
+    // Brand-configured extra keywords on top of the built-in lists: the versioned consent policy
+    // (settings.consent.current.opt_out_keywords, setup wizard) or flat extra_*_keywords lists.
+    const brandRow = await one<{ settings: Record<string, unknown> }>(tx, "SELECT settings FROM brands WHERE id = $1", [brandId]);
+    const cs = (brandRow?.settings?.consent ?? {}) as { current?: { opt_out_keywords?: unknown }; extra_opt_out_keywords?: unknown; extra_opt_in_keywords?: unknown };
+    const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+    const keyword = detectConsentKeyword(text, {
+      optOut: [...list(cs.current?.opt_out_keywords), ...list(cs.extra_opt_out_keywords)],
+      optIn: list(cs.extra_opt_in_keywords),
+    });
+    if (keyword) {
+      // Stamped with the message's own time, so a late-delivered STOP/START cannot override a newer choice.
+      const newer = await one<{ id: number }>(
+        tx,
+        "SELECT id FROM consent_events WHERE contact_id = $1 AND channel = 'whatsapp' AND purpose = 'marketing' AND captured_at > $2 LIMIT 1",
+        [contact!.id, sentAt],
+      );
+      await tx.query(
+        `INSERT INTO consent_events (brand_id, contact_id, channel, purpose, status, source, evidence, captured_at)
+         VALUES ($1,$2,'whatsapp','marketing',$3,'whatsapp_keyword',$4,$5)`,
+        [brandId, contact!.id, keyword === "opt_out" ? "revoked" : "granted", { message_id: ev.message.id, text, received_at: sentAt, superseded: Boolean(newer) }, sentAt],
+      );
+      if (!newer) await tx.query("UPDATE contacts SET opted_out_at = $2 WHERE id = $1", [contact!.id, keyword === "opt_out" ? sentAt : null]);
+      await audit(tx, { brandId, actorKind: "webhook", action: keyword === "opt_out" ? "consent.opt_out" : "consent.opt_in", targetType: "contact", targetId: contact!.id, metadata: { source: "whatsapp_keyword", superseded: Boolean(newer) } });
     }
     return { duplicate: false as const, contactId: contact!.id, conversation: conv!, messageId: ins.id, keyword, optedOut: keyword === "opt_out" || (keyword !== "opt_in" && contact!.opted_out_at !== null) };
   });
@@ -232,9 +323,12 @@ async function handleInboundMessage(deps: Deps, brandId: string, ev: Extract<Web
   if (recorded.duplicate) return { handled: "duplicate" };
   let outcome: { handled: string } & Record<string, unknown>;
   if (recorded.keyword) outcome = { handled: `consent_${recorded.keyword}` };
+  // Reactions and system notices (e.g. number changed) are stored; nobody needs to answer them.
+  else if (ev.message.type === "reaction") outcome = { handled: "reaction_recorded" };
+  else if (ev.message.type === "system") outcome = { handled: "system_recorded" };
   else if (recorded.conversation.status === "pending_human" || !recorded.conversation.ai_enabled) outcome = { handled: "message_for_human" };
-  else if (!text?.trim()) outcome = await escalate(deps, brandId, recorded.conversation.id, "customer_requested_human", "normal", { note: "Non-text message" }, "message_media");
-  else outcome = await runSupport(deps, brandId, recorded.contactId, recorded.conversation.id, text);
+  else if (!text?.trim()) outcome = await escalate(deps, brandId, recorded.conversation.id, "customer_requested_human", "normal", { note: "Non-text message", type: ev.message.type }, "message_media");
+  else outcome = await runSupport(deps, brandId, recorded.contactId, recorded.conversation.id, text, recorded.messageId);
 
   // Workflow engine: the built-in pipeline above already handled consent keywords and AI
   // support; workflows see what it did (handled_by) so they never reply or record twice.
@@ -284,22 +378,20 @@ async function escalate(
   return { handled, escalationId: id };
 }
 
-/** AI support: hard triggers -> knowledge -> Claude -> confidence check -> policy-checked send. */
-export async function runSupport(deps: Deps, brandId: string, contactId: string, conversationId: string, text: string) {
+/**
+ * AI support: hard triggers -> knowledge -> Claude (brand settings, budget, breaker, key:
+ * services/ai-support.ts) -> confidence check -> policy-checked send.
+ */
+export async function runSupport(deps: Deps, brandId: string, contactId: string, conversationId: string, text: string, messageId?: string) {
   const pre = preCheckInbound(text);
   if (pre.escalate) return escalate(deps, brandId, conversationId, pre.reason!, pre.priority!, { trigger: "pre_check" });
-  if (!deps.ai.available) return escalate(deps, brandId, conversationId, "ai_unavailable", "normal", { note: "No AI credential configured" });
 
   const ctx = await loadSupportContext(deps, brandId, conversationId, text);
+  const ai = await runBrandSupportAI(deps, brandId, ctx.input, { purpose: "support_reply", conversationId, messageId });
+  if (ai.kind === "handoff") return escalate(deps, brandId, conversationId, ai.reason, "normal", ai.details);
+  const reply = ai.reply;
 
-  let reply;
-  try {
-    reply = await deps.ai.generateSupportReply(ctx.input);
-  } catch (e) {
-    return escalate(deps, brandId, conversationId, "ai_unavailable", "normal", { error: (e as Error).message.slice(0, 300) });
-  }
-
-  const post = postCheckModel(reply, deps.config.AI_MIN_CONFIDENCE, ctx.failures);
+  const post = postCheckModel(reply, ai.minConfidence, ctx.failures);
   if (post.escalate || !reply.reply) {
     return escalate(deps, brandId, conversationId, post.reason ?? "model_flagged", post.priority ?? "normal", { intent: reply.intent, confidence: reply.confidence });
   }
@@ -310,10 +402,10 @@ export async function runSupport(deps: Deps, brandId: string, contactId: string,
     kind: "session",
     purpose: "support",
     text: reply.reply,
-    sentBy: { kind: "ai", id: deps.config.CLAUDE_MODEL },
+    sentBy: { kind: "ai", id: ai.model },
   });
   await deps.db.brand(brandId, (tx) =>
-    audit(tx, { brandId, actorKind: "system", actorId: "ai", action: "support.ai_reply", targetType: "message", targetId: sent.messageId, metadata: { intent: reply.intent, confidence: reply.confidence, cited: reply.cited_doc_ids } }),
+    audit(tx, { brandId, actorKind: "system", actorId: "ai", action: "support.ai_reply", targetType: "message", targetId: sent.messageId, metadata: { intent: reply.intent, confidence: reply.confidence, cited: reply.cited_doc_ids, model: ai.model, usage_id: ai.usageId } }),
   );
   if (sent.status === "blocked") {
     const code = sent.decision.allow ? "" : sent.decision.code;
@@ -357,9 +449,11 @@ export async function draftSupportReply(deps: Deps, brandId: string, conversatio
   if (!last) return null;
   if (!deps.ai.available) return { available: false as const, draft: null, reason: "ai_unavailable" };
   const ctx = await loadSupportContext(deps, brandId, conversationId, last.text);
-  const reply = await deps.ai.generateSupportReply(ctx.input);
+  const ai = await runBrandSupportAI(deps, brandId, ctx.input, { purpose: "support_draft", conversationId });
+  if (ai.kind === "handoff") return { available: false as const, draft: null, reason: ai.reason };
+  const reply = ai.reply;
   const pre = last.text ? preCheckInbound(last.text) : { escalate: false };
-  const post = postCheckModel(reply, deps.config.AI_MIN_CONFIDENCE, ctx.failures);
+  const post = postCheckModel(reply, ai.minConfidence, ctx.failures);
   return {
     available: true as const,
     draft: reply.reply,

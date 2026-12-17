@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-17T07:48:11.455Z",
-  "overall": 60,
+  "generated_at": "2026-12-17T08:35:29.302Z",
+  "overall": 59,
   "engineering_overall": 100,
   "phases": [
     {
@@ -145,7 +145,7 @@
           "type": "tests",
           "weight": 15,
           "ok": true,
-          "note": "tests/unit/policy-messaging.test.ts: 25/25"
+          "note": "tests/unit/policy-messaging.test.ts: 26/26"
         },
         {
           "label": "Messaging integration",
@@ -539,7 +539,7 @@
           "note": "passed"
         },
         {
-          "label": "Every page works against the real API (sign-in, 13 pages, Run now)",
+          "label": "Every page works against the real API (sign-in, 16 pages, Run now)",
           "type": "check",
           "weight": 20,
           "ok": true,
@@ -638,7 +638,7 @@
     {
       "phase": 16,
       "name": "Workflows (120)",
-      "score": 82,
+      "score": 86,
       "engineering_score": 100,
       "launch_ready": false,
       "items": [
@@ -676,6 +676,20 @@
           "weight": 15,
           "ok": true,
           "note": "tests/integration/workflows.test.ts: 5/5"
+        },
+        {
+          "label": "Every workflow runs past input checks with sample data",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/integration/workflow-coverage.test.ts: 1/1"
+        },
+        {
+          "label": "Per-workflow status",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/WORKFLOW-STATUS.md"
         },
         {
           "label": "Workflows enabled per brand after review",
@@ -732,6 +746,363 @@
           "label": "Live mode approved by two superadmins",
           "type": "signoff",
           "weight": 30,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 18,
+      "name": "Claude web connector (OAuth + scoped keys)",
+      "score": 71,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "OAuth server",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/oauth.ts"
+        },
+        {
+          "label": "Connector guide",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/CLAUDE-CONNECTOR.md"
+        },
+        {
+          "label": "OAuth flows, rotation, revocation",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/integration/oauth.test.ts: 25/25"
+        },
+        {
+          "label": "Claude compatibility (PRM, 401 challenge, audience)",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/integration/mcp-claude-compat.test.ts: 14/14"
+        },
+        {
+          "label": "Connector added on claude.ai and used",
+          "type": "signoff",
+          "weight": 25,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 19,
+      "name": "Integration setup wizard",
+      "score": 71,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Setup routes",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/routes/setup.ts"
+        },
+        {
+          "label": "Setup guide",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/SETUP-WIZARD.md"
+        },
+        {
+          "label": "Setup wizard",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/setup.test.ts: 15/15"
+        },
+        {
+          "label": "Setup helpers",
+          "type": "tests",
+          "weight": 10,
+          "ok": true,
+          "note": "tests/unit/setup-helpers.test.ts: 5/5"
+        },
+        {
+          "label": "Dashboard builds",
+          "type": "check",
+          "weight": 10,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Platform credentials entered by owner",
+          "type": "signoff",
+          "weight": 25,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 20,
+      "name": "Staging and production deployment",
+      "score": 61,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Deploy script",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "deploy/deploy.sh"
+        },
+        {
+          "label": "Backups",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "deploy/backup/backup.sh"
+        },
+        {
+          "label": "Staging overlay",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "deploy/compose.staging.yml"
+        },
+        {
+          "label": "Monitor",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "scripts/monitor.ts"
+        },
+        {
+          "label": "Monitor alerts",
+          "type": "tests",
+          "weight": 10,
+          "ok": true,
+          "note": "tests/unit/monitor.test.ts: 4/4"
+        },
+        {
+          "label": "Compose config valid",
+          "type": "check",
+          "weight": 10,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "Compose stack smoke test",
+          "type": "check",
+          "weight": 15,
+          "ok": true,
+          "note": "passed"
+        },
+        {
+          "label": "DNS for automation/mcp hosts created",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        },
+        {
+          "label": "Staging deployed and restore tested",
+          "type": "signoff",
+          "weight": 20,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 21,
+      "name": "Meta read-only sync and comments",
+      "score": 56,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Sync service",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "apps/api/src/services/meta-sync.ts"
+        },
+        {
+          "label": "Meta guide",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/META.md"
+        },
+        {
+          "label": "Gateway sync contract",
+          "type": "tests",
+          "weight": 15,
+          "ok": true,
+          "note": "tests/unit/meta-gateway-sync.test.ts: 20/20"
+        },
+        {
+          "label": "Sync, health, insights, comments",
+          "type": "tests",
+          "weight": 25,
+          "ok": true,
+          "note": "tests/integration/meta-sync.test.ts: 15/15"
+        },
+        {
+          "label": "Ad account readable",
+          "type": "live",
+          "weight": 15,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Page readable",
+          "type": "live",
+          "weight": 15,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Comment webhook subscription approved",
+          "type": "signoff",
+          "weight": 10,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 22,
+      "name": "WhatsApp end-to-end controls",
+      "score": 50,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "WhatsApp guide",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/WHATSAPP.md"
+        },
+        {
+          "label": "Inbound to reply, status, consent, opt-out, escalation, rate limits",
+          "type": "tests",
+          "weight": 30,
+          "ok": true,
+          "note": "tests/integration/whatsapp-e2e.test.ts: 17/17"
+        },
+        {
+          "label": "Messaging policy",
+          "type": "tests",
+          "weight": 10,
+          "ok": true,
+          "note": "tests/unit/policy-messaging.test.ts: 26/26"
+        },
+        {
+          "label": "Approved test message to own number",
+          "type": "live",
+          "weight": 25,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "Real inbound event processed",
+          "type": "live",
+          "weight": 20,
+          "ok": false,
+          "note": "not run: no credentials"
+        }
+      ]
+    },
+    {
+      "phase": 23,
+      "name": "Anthropic controls",
+      "score": 47,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Anthropic guide",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/ANTHROPIC.md"
+        },
+        {
+          "label": "Model choice, usage, budgets, failures, KB approval",
+          "type": "tests",
+          "weight": 35,
+          "ok": true,
+          "note": "tests/integration/ai.test.ts: 16/16"
+        },
+        {
+          "label": "Live Claude structured reply",
+          "type": "live",
+          "weight": 30,
+          "ok": false,
+          "note": "not run: no credentials"
+        },
+        {
+          "label": "AI budgets per brand set by owner",
+          "type": "signoff",
+          "weight": 15,
+          "ok": false,
+          "note": "awaiting owner"
+        }
+      ]
+    },
+    {
+      "phase": 24,
+      "name": "Pilot launch (Mikxx.com) and rollout",
+      "score": 22,
+      "engineering_score": 100,
+      "launch_ready": false,
+      "items": [
+        {
+          "label": "Pilot and rollout plan",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "docs/PILOT-AND-ROLLOUT.md"
+        },
+        {
+          "label": "Pilot check",
+          "type": "build",
+          "weight": 5,
+          "ok": true,
+          "note": "scripts/pilot-check.ts"
+        },
+        {
+          "label": "Pilot gates",
+          "type": "tests",
+          "weight": 10,
+          "ok": true,
+          "note": "tests/unit/pilot-check.test.ts: 4/4"
+        },
+        {
+          "label": "Pilot safety holds verified on staging",
+          "type": "signoff",
+          "weight": 20,
+          "ok": false,
+          "note": "awaiting owner"
+        },
+        {
+          "label": "Pilot go-live approved",
+          "type": "signoff",
+          "weight": 35,
+          "ok": false,
+          "note": "awaiting owner"
+        },
+        {
+          "label": "Brand list for rollout decided",
+          "type": "signoff",
+          "weight": 15,
           "ok": false,
           "note": "awaiting owner"
         }

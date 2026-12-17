@@ -24,7 +24,7 @@ const shots = join(root, "reports/screens");
 if (!existsSync(join(dist, "index.html"))) throw new Error("Build the dashboard first: npm run build -w @mikxx/dashboard");
 mkdirSync(shots, { recursive: true });
 
-const PAGES = ["/", "/approvals", "/conversations", "/contacts", "/knowledge", "/campaigns", "/social", "/ads", "/leads", "/workflows", "/integrations", "/audit", "/admin"];
+const PAGES = ["/", "/approvals", "/conversations", "/contacts", "/knowledge", "/campaigns", "/social", "/ads", "/leads", "/workflows", "/integrations", "/ai", "/audit", "/connections", "/setup", "/admin"];
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json" };
 
 const h = await startHarness();

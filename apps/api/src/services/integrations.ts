@@ -4,6 +4,7 @@ import { audit, many, one, type Tx } from "../db.ts";
 import type { Deps } from "../deps.ts";
 import { policyDenied } from "../errors.ts";
 import { requestApproval, type NewApproval } from "./approvals.ts";
+import { readPlatformSecret } from "./platform-secrets.ts";
 import {
   findCredentialByProvider,
   getIntegration,
@@ -61,6 +62,10 @@ let anthropicProbe: AnthropicProbe = sdkProbe;
 /** Tests inject a probe; production uses the SDK (GET /v1/models/{model}). */
 export function setAnthropicProbe(fn: AnthropicProbe | null): void {
   anthropicProbe = fn ?? sdkProbe;
+}
+/** The current probe (injected in tests). Used by the setup wizard's platform Anthropic item. */
+export function runAnthropicProbe(apiKey: string, model: string): Promise<{ id: string }> {
+  return anthropicProbe(apiKey, model);
 }
 
 function redact(msg: string, secrets: (string | null | undefined)[]): string {
@@ -124,10 +129,15 @@ export async function testIntegration(deps: Deps, brandId: string, provider: Int
   const spec = PROVIDER_CREDENTIAL[provider];
   const material = await deps.db.brand(brandId, async (tx) => {
     const m = await credentialFor(tx, deps, brandId, spec.provider, spec.channelKind);
-    // Anthropic may fall back to the platform key, but the brand's own key wins.
-    if (provider === "anthropic" && !m.secret && deps.config.ANTHROPIC_API_KEY) return { secret: deps.config.ANTHROPIC_API_KEY, environment: "live" as const, source: "platform:ANTHROPIC_API_KEY" };
     return m;
   });
+  // Anthropic uses the same key order as support replies: brand key, then the platform key saved
+  // in Setup (vault), then ANTHROPIC_API_KEY.
+  if (provider === "anthropic" && !material.secret) {
+    const vault = await deps.db.platform((tx) => readPlatformSecret(tx, deps, "anthropic.api_key"));
+    if (vault) Object.assign(material, { secret: vault, environment: "live" as const, source: "platform:vault" });
+    else if (deps.config.ANTHROPIC_API_KEY) Object.assign(material, { secret: deps.config.ANTHROPIC_API_KEY, environment: "live" as const, source: "platform:ANTHROPIC_API_KEY" });
+  }
   const started = Date.now();
   const r = await probe(deps, provider, material);
   const at = deps.now();

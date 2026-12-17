@@ -99,6 +99,44 @@ Conventions
 | GET | /v1/brands/{brandId}/analytics/summary | analytics.read | messages, consent, leads, campaigns, ads spend, escalations |
 | GET | /v1/admin/overview | superadmin | per-brand counts, pending approvals, integration matrix |
 
+## Claude connector, setup, Meta sync, WhatsApp, Anthropic (phases 18–23)
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | /.well-known/oauth-authorization-server, /.well-known/openid-configuration | none | AS metadata (issuer = `PUBLIC_BASE_URL`) |
+| GET | /.well-known/oauth-protected-resource[/mcp] (MCP host) | none | `resource` = `MCP_PUBLIC_URL`; unauthenticated `/mcp` returns 401 with `resource_metadata` |
+| POST | /oauth/register | none | RFC 7591; redirect URIs: claude.ai callback, loopback, `OAUTH_EXTRA_REDIRECT_URIS`; 100/10 min per IP |
+| GET | /oauth/authorize | none | PKCE S256 required → 302 to dashboard `/connect?request=` |
+| POST | /oauth/token | client | form or JSON; `authorization_code`, `refresh_token` (rotating); 60/min |
+| POST | /oauth/revoke | client | RFC 7009 |
+| GET | /v1/oauth/scopes | any | grantable scopes |
+| GET/POST | /v1/oauth/requests/{id}[/approve\|/deny] | signed-in people | approve `{brand_id, scopes[]}` → `{redirect_to}` |
+| GET/DELETE | /v1/me/oauth-grants[/{grantId}] | people | my connected apps |
+| GET/DELETE | /v1/brands/{brandId}/oauth-grants[/{grantId}] | brand.manage, people | |
+| GET/POST/DELETE | /v1/admin/oauth-clients[/{clientId}] | superadmin | pre-registered clients; secret shown once; disable revokes grants |
+| POST | /v1/brands/{brandId}/api-keys | brand.manage | adds `expires_in_days` (1–3650); list adds `expires_at`, `active` |
+| GET | /v1/admin/setup | superadmin | platform setup items with masked status |
+| POST | /v1/admin/setup/{itemId}/{action} | superadmin | `{input, entryId?}`; actions connect, configure, test, refresh, permissions, disconnect |
+| GET | /v1/brands/{brandId}/setup | people (per item permission) | |
+| POST | /v1/brands/{brandId}/setup/{itemId}/{action} | people (per item permission) | 202 `{approval_required}` when approval is filed |
+| POST | /v1/auth/invite/accept | none | `{token, password ≥ 12}`; 10/min |
+| POST | /v1/brands/{brandId}/channels | integrations.manage | additional account of an existing kind → 202 `channel.connect` approval |
+| POST | /v1/brands/{brandId}/meta/sync | integrations.manage, people | `{kinds?, since?, until?}` read-only sync now |
+| GET | /v1/brands/{brandId}/meta/health | brand.read | asset health, missing permissions, last sync/error |
+| GET | /v1/brands/{brandId}/meta/insights | analytics.read | Page/IG daily metrics `?from&to&channel_id` |
+| GET | /v1/brands/{brandId}/ads/insights | ads.read | daily spend, impressions, clicks, leads per campaign |
+| GET | /v1/brands/{brandId}/ads/budget | ads.read | adds `spent_today_minor` (brand timezone, from insights sync) |
+| GET/PATCH | /v1/brands/{brandId}/social/comments[/{id}] | social.read / social.write | local status only (new, seen, replied, hidden) |
+| GET/POST | /v1/brands/{brandId}/meta/webhook-subscriptions | brand.read / integrations.manage, people | POST → 202 `meta.subscribe_webhooks` approval |
+| POST | /v1/brands/{brandId}/whatsapp/test-message | approvals.request | `{to, template_id\|text, components?, justification?}` → 202 `whatsapp.test_send` approval; test recipients only |
+| GET | /v1/brands/{brandId}/whatsapp/status | analytics.read | templates, delivery, consent, failures; numbers masked |
+| GET/PUT | /v1/brands/{brandId}/ai | brand.read / brand.manage, people | PUT 200 applied or 202 `ai.settings_update` when spend rises |
+| POST | /v1/brands/{brandId}/ai/test | integrations.manage | probe with the brand's key order and model |
+| GET | /v1/brands/{brandId}/ai/usage | analytics.read | `?from&to&group=day\|model` |
+| GET | /v1/admin/ai/usage; GET/PUT /v1/admin/ai/settings | superadmin | `allow_premium_models` |
+| POST | /v1/brands/{brandId}/kb/documents/{id}/publish | kb.write, people | machine-created or machine-edited documents stay drafts until a person publishes |
+
+New approval actions: `channel.connect`, `consent_policy.update`, `superadmin.grant`, `meta.subscribe_webhooks`, `whatsapp.test_send`, `ai.settings_update`. New events: `comment.received`, `ad.spend_updated` (now emitted by the daily sync). Full schemas: `docs/openapi.json`.
+
 ## Internal service functions (shared signatures)
 - `services/messaging.ts` → `sendMessage(deps, brandId, SendRequest)` and `deliverMessage(deps, {brandId, messageId})`.
 - `services/leads.ts` → `ingestMetaLead(deps, brandId, {leadgenId, formId, pageId})`.

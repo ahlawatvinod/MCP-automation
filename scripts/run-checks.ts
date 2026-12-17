@@ -13,13 +13,17 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "reports/checks.json");
 
 // Compose refuses empty secrets, so the config/build checks use a throwaway env file:
-// .env.example with every empty value filled by a random string. Nothing real, never committed.
+// .env.example with the stack's own secrets filled by random strings. Nothing real, never committed.
 function checkEnvFile(): string {
   const file = join(root, "reports/tmp/check.env");
   mkdirSync(dirname(file), { recursive: true });
   const lines = readFileSync(join(root, ".env.example"), "utf8").split("\n").map((line) => {
-    const m = /^([A-Z0-9_]+)=$/.exec(line);
-    return m ? `${m[1]}=${randomBytes(24).toString("hex")}` : line;
+    // Only the stack's own secrets get throwaway values; optional settings (URLs, Meta, Anthropic,
+    // VERIFY_*) stay empty so nothing looks configured that is not.
+    const m = /^(POSTGRES_SUPERUSER_PASSWORD|MIKXX_DB_OWNER_PASSWORD|MIKXX_DB_APP_PASSWORD|REDIS_PASSWORD|MIKXX_MASTER_KEY|JWT_SECRET)=$/.exec(line);
+    if (!m) return line;
+    // The vault key must be 32 bytes, base64; hex for the rest keeps database URLs valid.
+    return `${m[1]}=${m[1] === "MIKXX_MASTER_KEY" ? randomBytes(32).toString("base64") : randomBytes(24).toString("hex")}`;
   });
   writeFileSync(file, lines.join("\n"), { mode: 0o600 });
   return "reports/tmp/check.env";
@@ -28,7 +32,8 @@ const ENV = checkEnvFile();
 
 const CHECKS: Record<string, { cmd: string; ok?: (stdout: string, code: number) => boolean }> = {
   typecheck: { cmd: "npx tsc -p tsconfig.json --noEmit" },
-  tests_all_green: { cmd: "npx vitest run --reporter=default --reporter=json --outputFile=reports/test-results.json" },
+  // Also records each workflow's coverage outcome (reports/workflow-engine-results.json) for npm run workflow:status.
+  tests_all_green: { cmd: "MIKXX_WRITE_REPORTS=1 npx vitest run --reporter=default --reporter=json --outputFile=reports/test-results.json && npx tsx scripts/workflow-status.ts" },
   compose_config: { cmd: `MIKXX_ENV_FILE=${ENV} docker compose --env-file ${ENV} config -q` },
   docker_build: { cmd: `MIKXX_ENV_FILE=${ENV} docker compose --env-file ${ENV} build` },
   dashboard_build: { cmd: "npm run build -w @mikxx/dashboard" },

@@ -26,6 +26,8 @@ const NewApiKey = z.object({
   name: z.string().min(1).max(80),
   client_kind: z.enum(["mcp", "service"]),
   scopes: z.array(z.enum(MACHINE_GRANTABLE as [string, ...string[]])).min(1),
+  /** Optional expiry; the key stops working afterwards (no expiry when omitted). */
+  expires_in_days: z.number().int().min(1).max(3650).optional(),
 });
 
 export default async function brandRoutes(app: FastifyInstance): Promise<void> {
@@ -168,7 +170,7 @@ export default async function brandRoutes(app: FastifyInstance): Promise<void> {
   app.get("/v1/brands/:brandId/api-keys", { schema: doc("brands", "List API keys (no secrets)", { params: BrandParams }) }, async (req) => {
     const { brandId } = parse(BrandParams, req.params);
     authorize(req, brandId, "brand.manage");
-    return { items: await db.brand(brandId, (tx) => many(tx, "SELECT id, name, prefix, scopes, client_kind, last_used_at, revoked_at, created_at FROM api_keys ORDER BY created_at DESC")) };
+    return { items: await db.brand(brandId, (tx) => many(tx, "SELECT id, name, prefix, scopes, client_kind, last_used_at, expires_at, revoked_at, created_at, (revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())) AS active FROM api_keys ORDER BY created_at DESC")) };
   });
 
   app.delete("/v1/brands/:brandId/api-keys/:keyId", { schema: doc("brands", "Revoke an API key") }, async (req) => {
@@ -251,15 +253,16 @@ async function applyMembership(tx: import("../db.ts").Tx, brandId: string, userI
 async function issueKey(
   tx: import("../db.ts").Tx,
   brandId: string,
-  body: { name: string; client_kind: "mcp" | "service"; scopes: string[] },
+  body: { name: string; client_kind: "mcp" | "service"; scopes: string[]; expires_in_days?: number },
   actorId: string | null,
 ) {
   const { key, prefix, hash } = generateApiKey(body.client_kind);
-  const row = await one<{ id: string }>(
+  const row = await one<{ id: string; expires_at: string | null }>(
     tx,
-    "INSERT INTO api_keys (brand_id, name, prefix, key_hash, scopes, client_kind, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
-    [brandId, body.name, prefix, hash, body.scopes, body.client_kind, actorId],
+    `INSERT INTO api_keys (brand_id, name, prefix, key_hash, scopes, client_kind, created_by, expires_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7, CASE WHEN $8::int IS NULL THEN NULL ELSE now() + make_interval(days => $8::int) END) RETURNING id, expires_at`,
+    [brandId, body.name, prefix, hash, body.scopes, body.client_kind, actorId, body.expires_in_days ?? null],
   );
-  await audit(tx, { brandId, actorKind: actorId ? "user" : "system", actorId, action: "api_key.created", targetType: "api_key", targetId: row!.id, metadata: { prefix, scopes: body.scopes } });
-  return { id: row!.id, prefix, key, scopes: body.scopes, note: "Store this key now; it is not shown again." };
+  await audit(tx, { brandId, actorKind: actorId ? "user" : "system", actorId, action: "api_key.created", targetType: "api_key", targetId: row!.id, metadata: { prefix, scopes: body.scopes, expires_at: row!.expires_at } });
+  return { id: row!.id, prefix, key, scopes: body.scopes, expires_at: row!.expires_at, note: "Store this key now; it is not shown again." };
 }

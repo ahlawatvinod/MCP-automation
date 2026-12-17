@@ -4,7 +4,9 @@
  *  - Free-form (session) messages only inside 24 hours of the customer's last inbound message.
  *  - Outside the window, only pre-approved templates may be sent.
  *  - Marketing needs an explicit marketing opt-in; any opt-out blocks marketing everywhere.
- *  - Opted-out contacts receive nothing except utility/authentication templates they triggered.
+ *  - Opted-out contacts receive no business-initiated message of any kind (templates included).
+ *    Only when the customer writes again after opting out may a non-marketing free-form service
+ *    reply go out, inside the 24-hour window that new message opened. START opts back in.
  *  - While the platform is not in live mode, traffic goes only to registered test recipients.
  */
 export const SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -81,9 +83,11 @@ export function decideOutbound(f: OutboundFacts): OutboundDecision {
   const isMarketing = f.purpose === "marketing" || f.template?.category === "MARKETING";
 
   if (f.contact.optedOutAt) {
-    // After STOP, only utility/authentication templates the customer depends on may go out.
-    const allowedAfterOptOut = f.kind === "template" && f.template && f.template.category !== "MARKETING" && !isMarketing;
-    if (!allowedAfterOptOut) return deny("opted_out", "Contact opted out.");
+    // Meta: respect every opt-out request. Nothing business-initiated after STOP; a customer who
+    // writes again afterwards may get a service reply to that message (session, non-marketing).
+    const wroteSince = f.contact.lastInboundAt !== null && f.contact.lastInboundAt.getTime() > f.contact.optedOutAt.getTime();
+    const serviceReply = f.kind === "session" && !isMarketing && wroteSince;
+    if (!serviceReply) return deny("opted_out", "Contact opted out.");
   }
 
   if (isMarketing) {
@@ -119,12 +123,53 @@ const OPT_IN = ["start", "subscribe", "unstop", "yes subscribe", "shuru karo", "
 
 export type KeywordIntent = "opt_out" | "opt_in" | null;
 
-export function detectConsentKeyword(text: string | null | undefined): KeywordIntent {
+function normaliseKeyword(text: string): string {
+  return text.trim().toLowerCase().replace(/[.!\s]+$/u, "").replace(/\s+/gu, " ");
+}
+
+/** Brand-configured extra keywords (brands.settings.consent.extra_opt_out_keywords / extra_opt_in_keywords). */
+export interface ExtraKeywords {
+  optOut?: readonly unknown[];
+  optIn?: readonly unknown[];
+}
+
+export function detectConsentKeyword(text: string | null | undefined, extra: ExtraKeywords = {}): KeywordIntent {
   if (!text) return null;
-  const t = text.trim().toLowerCase().replace(/[.!\s]+$/u, "").replace(/\s+/gu, " ");
-  if (OPT_OUT.includes(t)) return "opt_out";
-  if (OPT_IN.includes(t)) return "opt_in";
+  const t = normaliseKeyword(text);
+  const own = (list: readonly unknown[] | undefined) => (list ?? []).filter((k): k is string => typeof k === "string" && k.trim() !== "").map(normaliseKeyword);
+  // Opt-out wins when a brand lists the same word in both lists.
+  if (OPT_OUT.includes(t) || own(extra.optOut).includes(t)) return "opt_out";
+  if (OPT_IN.includes(t) || own(extra.optIn).includes(t)) return "opt_in";
   return null;
+}
+
+/**
+ * What to do with a WhatsApp Cloud API error code on send (synchronous) or in a failed status
+ * (asynchronous). Rate limits back off exponentially with a cap and a bounded number of attempts;
+ * everything else fails the message without retrying.
+ */
+export type MetaErrorHandling =
+  | { action: "retry"; reason: "throughput" | "pair_rate_limit" | "spam_rate_limit" | "rate_limit"; delayMs: number; maxAttempts: number; scope: "phone" | "recipient" }
+  | { action: "fail"; reason: string; needsTemplate?: boolean; marketingOptOut?: boolean };
+
+const RETRY: Record<number, { reason: "throughput" | "pair_rate_limit" | "spam_rate_limit"; base: number; cap: number; max: number; scope: "phone" | "recipient" }> = {
+  130429: { reason: "throughput", base: 2_000, cap: 60_000, max: 6, scope: "phone" }, // per-number throughput reached
+  131056: { reason: "pair_rate_limit", base: 10_000, cap: 600_000, max: 5, scope: "recipient" }, // too many to the same user
+  131048: { reason: "spam_rate_limit", base: 900_000, cap: 4 * 3600_000, max: 3, scope: "phone" }, // number restricted for quality
+};
+const GENERIC_RATE_LIMIT = new Set([4, 17, 32, 613, 80007]);
+
+export function metaErrorHandling(code: number | null | undefined, attempt = 0): MetaErrorHandling {
+  const r = code != null ? RETRY[code] : undefined;
+  if (r) return { action: "retry", reason: r.reason, delayMs: Math.min(r.cap, r.base * 2 ** attempt), maxAttempts: r.max, scope: r.scope };
+  if (code != null && GENERIC_RATE_LIMIT.has(code)) return { action: "retry", reason: "rate_limit", delayMs: Math.min(300_000, 5_000 * 2 ** attempt), maxAttempts: 5, scope: "phone" };
+  if (code === 131047) return { action: "fail", reason: "reengagement_required", needsTemplate: true };
+  if (code === 131026) return { action: "fail", reason: "undeliverable" };
+  if (code === 131050) return { action: "fail", reason: "user_stopped_marketing", marketingOptOut: true };
+  if (code === 131049) return { action: "fail", reason: "not_delivered_ecosystem_limit" };
+  if (code === 131051) return { action: "fail", reason: "unsupported_message_type" };
+  if (code === 132000 || code === 132001 || code === 132012) return { action: "fail", reason: "template_error" };
+  return { action: "fail", reason: code != null ? `meta_error_${code}` : "unknown_error" };
 }
 
 /** Normalise an Indian-default phone number to E.164. Returns null when it cannot be trusted. */

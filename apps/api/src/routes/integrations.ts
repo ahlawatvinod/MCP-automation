@@ -7,6 +7,7 @@ import { badRequest, conflict, notFound } from "../errors.ts";
 import { BrandParams, IdParams, doc, parse } from "../http.ts";
 import { registerExecutor } from "../services/approvals.ts";
 import { storeCredential } from "../services/credentials.ts";
+import { connectOrRequest } from "../services/setup-items/channels.ts";
 import { activate, assertProvider, listIntegrations, markConfigured, onActivateLiveApproved, testIntegration } from "../services/integrations.ts";
 
 const NewCredential = z.object({
@@ -91,32 +92,16 @@ export default async function integrationRoutes(app: FastifyInstance): Promise<v
       return { items: await db.brand(brandId, (tx) => many(tx, `SELECT ${CHANNEL_COLUMNS} FROM channel_accounts ORDER BY kind, created_at`)) };
     });
 
-    s.post("/v1/brands/:brandId/channels", { schema: doc("integrations", "Register a Meta asset for this brand", { params: BrandParams, body: NewChannel }) }, async (req, reply) => {
+    // The first account of each kind connects directly; an additional one of the same kind is
+    // a channel.connect approval (phase 16 rule, shared with the setup wizard).
+    s.post("/v1/brands/:brandId/channels", { schema: doc("integrations", "Register a Meta asset (an additional one of the same kind needs approval)", { params: BrandParams, body: NewChannel }) }, async (req, reply) => {
       const { brandId } = parse(BrandParams, req.params);
       const body = parse(NewChannel, req.body);
       const p = authorize(req, brandId, "integrations.manage");
-      const actor = actorOf(p);
       const recipients = normaliseRecipients(body.test_recipients);
-      const row = await db.brand(brandId, async (tx) => {
-        if (body.credential_id && !(await one(tx, "SELECT 1 FROM credentials WHERE id = $1", [body.credential_id]))) throw notFound("Credential");
-        try {
-          await tx.query("SAVEPOINT ch");
-          const r = await one<{ id: string }>(
-            tx,
-            `INSERT INTO channel_accounts (brand_id, kind, external_id, display_name, credential_id, metadata, test_recipients)
-             VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING ${CHANNEL_COLUMNS}`,
-            [brandId, body.kind, body.external_id, body.display_name ?? null, body.credential_id ?? null, body.metadata, recipients],
-          );
-          await tx.query("RELEASE SAVEPOINT ch");
-          await audit(tx, { brandId, actorKind: actor.kind, actorId: actor.id, action: "channel.created", targetType: "channel_account", targetId: r!.id, metadata: { kind: body.kind, external_id: body.external_id } });
-          return r;
-        } catch (e) {
-          // The (kind, external_id) pair is globally unique: one Meta asset belongs to one brand.
-          if ((e as { code?: string }).code === "23505") throw conflict("This asset is already connected to a brand");
-          throw e;
-        }
-      });
-      return reply.status(201).send(row);
+      const out = await db.brand(brandId, (tx) => connectOrRequest(tx, deps, brandId, p, { ...body, test_recipients: recipients }));
+      if ("approval_id" in out) return reply.status(202).send({ approval_required: true, approval_id: out.approval_id });
+      return reply.status(201).send(out.channel);
     });
 
     s.patch("/v1/brands/:brandId/channels/:id", { schema: doc("integrations", "Update a channel (test recipients, credential, metadata)", { params: IdParams, body: ChannelPatch }) }, async (req) => {

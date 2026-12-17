@@ -31,6 +31,12 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
 
   app.get("/v1/me", { schema: doc("auth", "Current principal and brand memberships"), preHandler: app.authenticate }, async (req) => {
     const p = principal(req);
+    if (p.kind === "api_key" && p.clientKind === "oauth") {
+      return {
+        kind: "api_key", id: p.id, name: p.name, brand_id: p.brandId, scopes: p.scopes, client_kind: p.clientKind,
+        user_id: p.userId, grant_id: p.grantId, client_id: p.oauthClientId, resource: p.resource, expires_at: p.expiresAt,
+      };
+    }
     if (p.kind === "api_key") return { kind: "api_key", id: p.id, name: p.name, brand_id: p.brandId, scopes: p.scopes, client_kind: p.clientKind };
     const brands = await db.anonymous(async (tx) => (await tx.query("SELECT * FROM auth_user_memberships($1)", [p.id])).rows);
     return { kind: "user", id: p.id, email: p.email, name: p.name, is_superadmin: p.isSuperadmin, brands };

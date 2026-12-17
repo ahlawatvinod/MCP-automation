@@ -30,7 +30,7 @@ export interface BuildOptions {
 export async function buildApp({ deps, logger = false }: BuildOptions): Promise<FastifyInstance> {
   const app = Fastify({
     logger: logger
-      ? { level: "info", redact: ["req.headers.authorization", "req.headers.cookie", "req.headers['x-hub-signature-256']", "req.body.secret", "req.body.password", "req.body.token"] }
+      ? { level: "info", redact: ["req.headers.authorization", "req.headers.cookie", "req.headers['x-hub-signature-256']", "req.body.secret", "req.body.password", "req.body.token", "req.body.client_secret", "req.body.refresh_token", "req.body.code", "req.body.code_verifier", "req.body.api_key", "req.body.input.token", "req.body.input.secret", "req.body.input.api_key", "req.body.input.app_secret", "req.body.input.password", "req.body.input.access_token"] }
       : false,
     bodyLimit: 2 * 1024 * 1024,
     trustProxy: true,
@@ -46,6 +46,14 @@ export async function buildApp({ deps, logger = false }: BuildOptions): Promise<
     } catch {
       done(new HttpError(400, "bad_json", "Body is not valid JSON"), undefined);
     }
+  });
+
+  // OAuth token, revocation and registration endpoints take form bodies (RFC 6749); nothing else does.
+  app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string", bodyLimit: 64 * 1024 }, (req, body, done) => {
+    if (!req.url.startsWith("/oauth/")) return done(new HttpError(415, "unsupported_media_type", "Send JSON"), undefined);
+    const out: Record<string, string> = {};
+    for (const [k, v] of new URLSearchParams(body as string)) if (!(k in out)) out[k] = v;
+    done(null, out);
   });
 
   // zod validates inside handlers; JSON Schemas on routes are for the OpenAPI document only.

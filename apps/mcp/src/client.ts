@@ -2,7 +2,7 @@
  * Typed HTTP client for the Mikxx API, used by every MCP tool.
  *
  * The MCP server holds no business logic: it forwards calls with a brand-scoped
- * machine key (mkx_mcp_...), so consent, 24-hour windows, templates, rate limits,
+ * machine key (mkx_mcp_...) or a person's OAuth access token (mko_at_...), so consent, 24-hour windows, templates, rate limits,
  * budgets, isolation and approvals are all enforced by the API, exactly as for
  * the built-in workflow engine and the dashboard.
  */
@@ -28,6 +28,11 @@ export interface MeResponse {
   brand_id?: string | null;
   scopes?: string[];
   client_kind?: string;
+  /** OAuth tokens (client_kind "oauth"): the person, the grant and the audience the token is bound to. */
+  user_id?: string;
+  grant_id?: string;
+  resource?: string;
+  expires_at?: string;
 }
 
 export class MikxxClient {
@@ -78,7 +83,7 @@ export class MikxxClient {
   /** The brand this key is scoped to. MCP tools never take a brand id from the model. */
   async brandId(): Promise<string> {
     const me = await this.me();
-    if (me.kind !== "api_key" || !me.brand_id) throw new Error("The MCP key must be a brand-scoped machine key (mkx_mcp_...)");
+    if (me.kind !== "api_key" || !me.brand_id) throw new Error("The MCP key must be a brand-scoped machine key (mkx_mcp_...) or OAuth token");
     return me.brand_id;
   }
 

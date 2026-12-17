@@ -59,6 +59,12 @@ export default async function adsRoutes(app: FastifyInstance): Promise<void> {
       return db.brand(brandId, async (tx) => {
         const caps = await getCaps(tx);
         const snap = await spendSnapshot(tx, deps.now());
+        // Today's spend in the brand's timezone, from the read-only Meta insights sync (all ad accounts).
+        const today = await tx.query<{ s: string }>(
+          `SELECT coalesce(sum(i.spend_minor),0)::bigint AS s FROM ad_insights_daily i JOIN brands b ON b.id = i.brand_id
+            WHERE i.brand_id = $1 AND i.day = ($2::timestamptz AT TIME ZONE b.timezone)::date`,
+          [brandId, deps.now()],
+        );
         return {
           currency: caps.currency,
           daily_cap_minor: caps.dailyCapMinor,
@@ -66,6 +72,7 @@ export default async function adsRoutes(app: FastifyInstance): Promise<void> {
           per_change_max_pct: caps.perChangeMaxPct,
           active_daily_minor: snap.otherActiveDailyMinor,
           month_spent_minor: snap.monthSpentMinor,
+          spent_today_minor: Number(today.rows[0]?.s ?? 0),
           days_left_in_month: snap.daysLeftInMonth,
         };
       });

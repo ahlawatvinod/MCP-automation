@@ -11,6 +11,7 @@ export type EscalationReason =
   | "model_flagged"
   | "repeated_failure"
   | "ai_unavailable"
+  | "ai_budget_exceeded"
   | "policy_blocked";
 
 const RULES: { reason: EscalationReason; priority: "normal" | "high" | "urgent"; pattern: RegExp }[] = [
