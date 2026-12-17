@@ -82,6 +82,18 @@ describe("Meta gateway contract (local mock Graph server)", () => {
     expect(seen[0]!.body).toMatchObject({ type: "template", template: { name: "order_update", language: { code: "en_US" }, components } });
   });
 
+  it("sends image, video and document messages by link in the Cloud API shape", async () => {
+    for (let i = 0; i < 3; i++) handlers.push((_s, res) => reply(res, 200, { messages: [{ id: `wamid.M${i}` }] }));
+    await gateway().sendWhatsApp(creds, { phoneNumberId: "1", to: "+919800000001", message: { type: "image", link: "https://e.example/a.jpg", caption: "Hi" } });
+    await gateway().sendWhatsApp(creds, { phoneNumberId: "1", to: "+919800000001", message: { type: "video", link: "https://e.example/v.mp4" } });
+    await gateway().sendWhatsApp(creds, { phoneNumberId: "1", to: "+919800000001", message: { type: "document", link: "https://e.example/d.pdf", caption: "Invoice", filename: "d.pdf" } });
+    expect(seen.map((x) => x.body)).toEqual([
+      expect.objectContaining({ type: "image", image: { link: "https://e.example/a.jpg", caption: "Hi" } }),
+      expect.objectContaining({ type: "video", video: { link: "https://e.example/v.mp4" } }),
+      expect.objectContaining({ type: "document", document: { link: "https://e.example/d.pdf", caption: "Invoice", filename: "d.pdf" } }),
+    ]);
+  });
+
   it("retries a rate-limited send, honouring Retry-After, then succeeds", async () => {
     sleeps.length = 0;
     handlers.push((_s, res) => reply(res, 429, graphError(80007, "Rate limit hit"), { "retry-after": "2" }));

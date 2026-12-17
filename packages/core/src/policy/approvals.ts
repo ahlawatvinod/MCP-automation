@@ -43,6 +43,8 @@ export const ACTION_RULES: Record<string, ActionRule> = {
   "platform.live_mode": { category: "admin_change", risk: "critical", approvals: 2, ttlHours: 24, superadminRequired: true, description: "Turn on platform live mode" },
   "brand.member_role": { category: "admin_change", risk: "medium", approvals: 1, ttlHours: 72, description: "Grant or change a brand role" },
   "budget.set_caps": { category: "admin_change", risk: "high", approvals: 1, ttlHours: 48, superadminRequired: true, description: "Change a brand's ad spend caps" },
+  "custom_workflow.enable": { category: "admin_change", risk: "high", approvals: 1, ttlHours: 72, description: "Enable one exact version of a custom workflow (created in the dashboard or through MCP)" },
+  "workflow.step_approval": { category: "sensitive_action", risk: "medium", approvals: 1, ttlHours: 72, description: "A running custom workflow asks a person to approve its next steps" },
   "workflow.enable": { category: "admin_change", risk: "medium", approvals: 1, ttlHours: 72, description: "Enable an automation workflow for a brand" },
   "api_key.create": { category: "admin_change", risk: "high", approvals: 1, ttlHours: 24, description: "Issue a machine API key" },
   "channel.connect": { category: "admin_change", risk: "medium", approvals: 1, ttlHours: 72, description: "Connect an additional Meta account of a kind the brand already has" },

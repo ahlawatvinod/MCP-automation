@@ -146,6 +146,8 @@ describe("MCP server against the real API (in-memory transport)", () => {
       mikxx_conversations_get: { conversation_id: "00000000-0000-4000-8000-000000000001" },
       mikxx_approvals_get: { approval_id: pendingApprovalA },
       mikxx_workflows_get: { workflow_id: "MX-001" },
+      mikxx_custom_workflow_get: { workflow_id: "CW-0001" },
+      mikxx_workflow_run_get: { run_id: "00000000-0000-4000-8000-000000000001" },
       mikxx_kb_search: { q: "refund" },
       mikxx_support_draft_reply: { conversation_id: "00000000-0000-4000-8000-000000000001" },
       mikxx_campaigns_preview_audience: { campaign_id: "00000000-0000-4000-8000-000000000001" },

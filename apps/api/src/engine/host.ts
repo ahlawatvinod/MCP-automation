@@ -4,6 +4,7 @@ import { definitionHash } from "../../../../workflows/generator/build.ts";
 import { engineTokenPayload } from "../auth.ts";
 import { audit, many, one, type Db } from "../db.ts";
 import type { JobQueue } from "../deps.ts";
+import { loadCustomDef, queueCustomRun, triggeredCustom } from "../services/custom-workflows.ts";
 
 /**
  * Hosts the built-in workflow engine (replaces n8n). The engine itself is pure: it only
@@ -38,7 +39,10 @@ interface RunRow {
   state: unknown;
   approval_id: string | null;
   attempts: number;
+  workflow_version: number | null;
 }
+
+const isCustom = (id: string) => id.startsWith("CW-");
 
 const FINAL = new Set(["succeeded", "failed", "blocked", "cancelled"]);
 
@@ -84,6 +88,18 @@ export class EngineHost {
 
   /** Creates a queued run for an enabled workflow and enqueues it. Returns null when disabled. */
   async startRun(brandId: string, workflowId: string, trigger: string, input: Record<string, unknown> = {}, triggerEvent?: string): Promise<string | null> {
+    if (isCustom(workflowId)) {
+      const id = await this.o.db.brand(brandId, async (tx) => {
+        try {
+          return (await queueCustomRun(tx, brandId, workflowId, input, trigger, `engine:${trigger}`, triggerEvent)).run_id;
+        } catch (e) {
+          if ((e as { code?: string }).code === "workflow.disabled") return null;
+          throw e;
+        }
+      });
+      if (id) await this.o.queue.enqueue("workflows", "run", { runId: id, brandId, workflowId }, { jobId: `run:${id}` });
+      return id;
+    }
     const runId = await this.o.db.brand(brandId, async (tx) => {
       const cfg = await one<{ enabled: boolean }>(tx, "SELECT enabled FROM workflow_configs WHERE brand_id = $1 AND workflow_id = $2", [brandId, workflowId]);
       if (!cfg?.enabled) return null;
@@ -118,7 +134,8 @@ export class EngineHost {
     if (!claimed) return null;
     const { run, approval } = claimed;
 
-    if (!getDef(run.workflow_id)) {
+    const custom = isCustom(run.workflow_id) ? await db.brand(brandId, (tx) => loadCustomDef(tx, run.workflow_id, run.workflow_version)) : null;
+    if (!(custom ?? getDef(run.workflow_id))) {
       return this.finish(run, { status: "failed", error: { code: "unknown_workflow", message: `No engine definition for ${run.workflow_id}` } });
     }
 
@@ -132,6 +149,7 @@ export class EngineHost {
         now: this.now,
         ...(this.o.sleep ? { sleep: this.o.sleep } : {}),
         runId: run.id,
+        ...(custom ? { defs: (id: string) => (id === run.workflow_id ? custom : getDef(id)) } : {}),
         ...(run.state ? { resume: { state: run.state, ...(approval ? { approval: approval as never } : {}) } } : {}),
       });
     } catch (e) {
@@ -201,6 +219,29 @@ export class EngineHost {
       if (claimed.rowCount === 1 && (await this.startRun(e.brand_id, e.workflow_id, "cron", { scheduled_for: minute.toISOString() }))) fired++;
     }
 
+    // Custom workflows with a cron trigger (enabled version only).
+    const custom = await db.platform((tx) => triggeredCustom(tx));
+    for (const c of custom) {
+      if (c.trigger.type !== "cron") continue;
+      if (c.last_fired && c.last_fired.getTime() >= minute.getTime()) continue;
+      let matches = false;
+      try {
+        matches = cronMatches(c.trigger.cron, now, c.timezone || "UTC");
+      } catch {
+        continue;
+      }
+      if (!matches) continue;
+      const claimed = await db.brand(c.brand_id, (tx) =>
+        tx.query(
+          `INSERT INTO workflow_schedules (brand_id, workflow_id, last_fired) VALUES ($1,$2,$3)
+           ON CONFLICT (brand_id, workflow_id) DO UPDATE SET last_fired = EXCLUDED.last_fired
+             WHERE workflow_schedules.last_fired < EXCLUDED.last_fired`,
+          [c.brand_id, c.id, minute],
+        ),
+      );
+      if (claimed.rowCount === 1 && (await this.startRun(c.brand_id, c.id, "cron", { scheduled_for: minute.toISOString() }))) fired++;
+    }
+
     const due = await db.platform((tx) =>
       many<{ id: string; brand_id: string; workflow_id: string }>(
         tx,
@@ -247,6 +288,18 @@ export class EngineHost {
     const runs: string[] = [];
     for (const workflowId of workflowsForEvent(name)) {
       const id = await this.startRun(brandId, workflowId, "event", payload, name);
+      if (id) runs.push(id);
+    }
+    const custom = await this.o.db.brand(brandId, (tx) =>
+      many<{ id: string }>(
+        tx,
+        `SELECT cw.id FROM custom_workflows cw JOIN custom_workflow_versions v ON v.workflow_id = cw.id AND v.version = cw.enabled_version
+          WHERE cw.status = 'enabled' AND v.definition->'trigger'->>'type' = 'event' AND v.definition->'trigger'->>'event' = $1 ORDER BY cw.id`,
+        [name],
+      ),
+    );
+    for (const c of custom) {
+      const id = await this.startRun(brandId, c.id, "event", payload, name);
       if (id) runs.push(id);
     }
     return runs;

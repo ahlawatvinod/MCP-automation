@@ -21,7 +21,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const CLAUDE_CALLBACK = "https://claude.ai/api/mcp/auth_callback";
-const EXPECTED_TOOLS = Number(process.env.SMOKE_EXPECTED_TOOLS ?? 44);
+const EXPECTED_TOOLS = Number(process.env.SMOKE_EXPECTED_TOOLS ?? 52);
 
 const need = (k: string): string => {
   const v = process.env[k];
@@ -92,6 +92,7 @@ function argsFor(schema: { properties?: Record<string, { type?: string; enum?: u
     const p = schema.properties?.[k] ?? {};
     if (p.enum?.length) out[k] = p.enum[0];
     else if (p.pattern?.includes("MX|SW")) out[k] = "MX-001";
+    else if (p.pattern?.includes("CW-")) out[k] = "CW-9999";
     else if (/id$/i.test(k)) out[k] = randomUUID();
     else if (p.type === "number" || p.type === "integer") out[k] = 1;
     else if (p.type === "boolean") out[k] = false;

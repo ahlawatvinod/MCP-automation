@@ -208,6 +208,7 @@ const BODIES: Record<ApiKey, [number, unknown]> = {
   runsList: [200, { items: [{ id: U(100), workflow_id: "MX-001", status: "failed", created_at: iso(0.1), finished_at: iso(0.1) }] }],
   auditList: [200, { items: [{ action: "message.sent", created_at: iso(1), details: { purpose: "marketing", contact_id: U(10) } }] }],
   analytics: [200, { messages: { total: 10, business_initiated_24h: 900, last_inbound_at: iso(0.5) }, consent: { opt_outs: 1 }, leads: { new: 2 } }],
+  approvalRequest: [202, approval],
 };
 
 const ROUTES = (Object.entries(API) as [ApiKey, { method: string; path: string }][]).map(([key, ep]) => ({

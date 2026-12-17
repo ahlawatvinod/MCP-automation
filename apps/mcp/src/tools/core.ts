@@ -100,7 +100,7 @@ export const coreTools = [
     approvalActions: [],
     annotations: READ,
     input: z.object({
-      workflow_id: z.string().regex(/^(MX|SW)-\d{3}$/).optional().describe("Only runs of this workflow"),
+      workflow_id: z.string().regex(/^((MX|SW)-\d{3}|CW-\d{4})$/).optional().describe("Only runs of this workflow (MX-…, SW-… or custom CW-…)"),
       status: z.enum(["queued", "running", "succeeded", "failed", "blocked", "awaiting_approval", "waiting", "cancelled"]).optional(),
       limit: Limit,
       offset: Offset,
@@ -113,13 +113,13 @@ export const coreTools = [
     title: "Run a workflow",
     area: "workflows",
     description:
-      "Starts one MX workflow on the built-in engine for this brand (it must be enabled for the brand). Returns a run id; follow it with mikxx_workflow_runs_list. " +
+      "Starts one MX catalog workflow or CW custom workflow on the built-in engine for this brand (it must be enabled for the brand). Returns a run id; follow it with mikxx_workflow_run_get. " +
       "Every step goes through the same consent, messaging-window, template, budget and approval rules as any other client: a step that needs approval pauses the run as awaiting_approval until a person decides in the dashboard.",
     scope: "workflows.run",
     approvalActions: [],
     annotations: WRITE,
     input: z.object({
-      workflow_id: z.string().regex(/^MX-\d{3}$/).describe("Workflow id, e.g. MX-014"),
+      workflow_id: z.string().regex(/^(MX-\d{3}|CW-\d{4})$/).describe("Workflow id, e.g. MX-014 or CW-0001"),
       input: z.record(z.string(), z.unknown()).optional().describe("Workflow input matching its input schema (see mikxx_workflows_get)"),
     }),
     data: Row,

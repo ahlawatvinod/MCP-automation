@@ -214,3 +214,28 @@ describe("conversations", () => {
     expect(late.json().error.code).toBe("policy.outside_service_window");
   });
 });
+
+describe("WhatsApp media messages (image, video, document)", () => {
+  it("sends media inside the 24h window, blocks it outside, and requires https links", async () => {
+    const b = await whatsappBrand(h, "acme");
+    const c = await contact(h, b.brandId, b.auth);
+    const media = { type: "document", link: "https://example.com/invoice.pdf", filename: "invoice.pdf" };
+    // Outside the customer service window: a media message is a session message, so it is blocked.
+    let res = await send(h, b.brandId, b.auth, { contact_id: c, kind: "session", purpose: "support", media, text: "Your invoice" });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe("policy.outside_service_window");
+    // Not https: refused before any policy check.
+    res = await send(h, b.brandId, b.auth, { contact_id: c, kind: "session", purpose: "support", media: { type: "image", link: "http://example.com/a.jpg" } });
+    expect(res.statusCode).toBe(400);
+    // Customer wrote within 24h: allowed and delivered with the caption and filename.
+    await h.owner.query("UPDATE contacts SET last_inbound_at = now() - interval '1 hour' WHERE id = $1", [c]);
+    res = await send(h, b.brandId, b.auth, { contact_id: c, kind: "session", purpose: "support", media, text: "Your invoice" });
+    expect(res.statusCode).toBe(202);
+    const row = await h.owner.query("SELECT kind, body FROM messages WHERE id = $1", [res.json().message_id]);
+    expect(row.rows[0]).toEqual({ kind: "document", body: { media: { type: "document", link: media.link, filename: "invoice.pdf" }, caption: "Your invoice" } });
+    const [outcome] = await drain(h);
+    expect(outcome).toMatchObject({ status: "sent" });
+    const call = h.meta.calls.find((x) => x.method === "sendWhatsApp")!;
+    expect(call.args[1]).toMatchObject({ message: { type: "document", link: media.link, caption: "Your invoice", filename: "invoice.pdf" } });
+  });
+});

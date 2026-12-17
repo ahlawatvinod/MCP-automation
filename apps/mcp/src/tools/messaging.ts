@@ -131,7 +131,11 @@ export const messagingTools = [
       contact_id: Id("Contact"),
       kind: z.enum(["session", "template"]).describe("session = free text in the 24h window; template = approved template"),
       purpose: Purpose.describe("support, transactional or marketing (marketing needs consent and a MARKETING template)"),
-      text: z.string().min(1).max(4096).optional().describe("Required for kind=session"),
+      text: z.string().min(1).max(4096).optional().describe("Required for kind=session without media; the caption when media is set"),
+      media: z
+        .object({ type: z.enum(["image", "video", "document"]), link: z.string().url().describe("Public HTTPS link Meta can fetch"), filename: z.string().max(240).optional() })
+        .optional()
+        .describe("kind=session only: send an image, video or document"),
       template_id: Id("Template").optional().describe("Required for kind=template"),
       components: z.array(z.record(z.string(), z.unknown())).optional().describe("Template parameters in WhatsApp component format"),
     }),

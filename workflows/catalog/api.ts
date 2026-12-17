@@ -80,6 +80,7 @@ export const API = {
   runsCreate: { method: "POST", path: `${B}/workflow-runs` },
   runPatch: { method: "PATCH", path: `${B}/workflow-runs/{id}` },
   runsList: { method: "GET", path: `${B}/workflow-runs` },
+  approvalRequest: { method: "POST", path: `${B}/workflow-runs/{id}/approval-request` },
   auditList: { method: "GET", path: `${B}/audit` },
   analytics: { method: "GET", path: `${B}/analytics/summary` },
 } as const satisfies Record<string, Endpoint>;

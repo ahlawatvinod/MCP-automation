@@ -94,7 +94,25 @@ Conventions
 | PATCH | /v1/brands/{brandId}/workflow-runs/{id} | workflows.run | finish a run |
 | GET | /v1/brands/{brandId}/workflow-runs | workflows.read | statuses: queued, running, succeeded, failed, blocked, awaiting_approval, waiting, cancelled |
 | GET | /v1/brands/{brandId}/workflows | workflows.read | catalog with this brand's enablement |
-| POST | /v1/brands/{brandId}/workflows/{id}/run | workflows.run | `{input?}` → 202 `{run_id}`; 409 `workflow.disabled`; executed by the built-in engine in the worker |
+| POST | /v1/brands/{brandId}/workflows/{id}/run | workflows.run | `{input?}` → 202 `{run_id}`; 409 `workflow.disabled`; executed by the built-in engine in the worker; accepts MX-### and CW-#### |
+| GET | /v1/brands/{brandId}/workflow-dashboard | workflows.read | catalog + custom with status, activity, last run, duration, 7-day counts; `?q=&kind=&status=&category=&integration=` |
+| GET | /v1/brands/{brandId}/live | workflows.read | text/event-stream `counters` snapshots (PostgreSQL, every 3 s when changed) |
+| GET | /v1/workflow-builder/palette | signed-in | API step keys, events, sub-workflows, step types |
+| POST | /v1/workflow-builder/validate | signed-in | `{definition}` → `{valid, errors?, steps_text?}` |
+| POST | /v1/brands/{brandId}/custom-workflows | workflows.manage | `{name, description?, category?, tags?, definition, change_note?}` → 201 draft v1 (CW-####) |
+| GET/PATCH | /v1/brands/{brandId}/custom-workflows/{id} | workflows.read / workflows.manage | detail with versions; a changed definition or name adds a version |
+| GET | /v1/brands/{brandId}/custom-workflows/{id}/versions/{version} | workflows.read | one immutable version |
+| POST | /v1/brands/{brandId}/custom-workflows/{id}/duplicate | workflows.manage | new draft from the current version |
+| POST | /v1/brands/{brandId}/custom-workflows/{id}/enable | workflows.manage | 202 `custom_workflow.enable` approval; 200 for a superadmin in the dashboard |
+| POST | /v1/brands/{brandId}/custom-workflows/{id}/disable · /archive | workflows.manage | |
+| POST | /v1/brands/{brandId}/custom-workflows/{id}/run | workflows.run | runs the enabled (approved) version |
+| GET | /v1/brands/{brandId}/workflow-runs/{id} | workflows.read | run with duration, approval and activity history |
+| POST | /v1/brands/{brandId}/workflow-runs/{id}/retry | workflows.run | failed/blocked/cancelled only; same input + `retry_of` |
+| POST | /v1/brands/{brandId}/workflow-runs/{id}/approval-request | engine of that run | custom workflow approval step → 202 `workflow.step_approval` |
+| GET | /v1/connectors | signed-in | connector registry (implemented and pending) |
+| GET | /v1/brands/{brandId}/integration-center | brand.read | status per connector: not_configured, pending, connected, verified, expired, error, disabled |
+| POST | /v1/brands/{brandId}/integrations/{provider}/disconnect | credentials.manage (people) | switch off and delete stored credentials |
+| POST | /v1/brands/{brandId}/integrations/{provider}/webhook-test | integrations.manage | local self-test of /webhooks/meta (handshake, signatures) |
 | GET | /v1/brands/{brandId}/audit | audit.read | `?action=&limit=` |
 | GET | /v1/brands/{brandId}/analytics/summary | analytics.read | messages, consent, leads, campaigns, ads spend, escalations |
 | GET | /v1/admin/overview | superadmin | per-brand counts, pending approvals, integration matrix |

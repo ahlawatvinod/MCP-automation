@@ -19,6 +19,8 @@ import social from "./social.ts";
 import templates from "./templates.ts";
 import webhooks from "./webhooks.ts";
 import workflows from "./workflows.ts";
+import customWorkflows from "./custom-workflows.ts";
+import integrationCenter from "./integration-center.ts";
 import whatsapp from "./whatsapp.ts";
 
 export const ROUTES: ((app: FastifyInstance) => Promise<void>)[] = [
@@ -30,3 +32,5 @@ ROUTES.push(setup);
 ROUTES.push(meta);
 ROUTES.push(whatsapp);
 ROUTES.push(ai);
+ROUTES.push(customWorkflows);
+ROUTES.push(integrationCenter);

@@ -41,9 +41,9 @@ async function connect(routes: Record<string, (body: unknown) => [number, unknow
 }
 
 describe("MCP tool registry", () => {
-  it("has 44 uniquely named mikxx_ tools", () => {
+  it("has 52 uniquely named mikxx_ tools", () => {
     const names = ALL_TOOLS.map((t) => t.name);
-    expect(names).toHaveLength(44);
+    expect(names).toHaveLength(52);
     expect(new Set(names).size).toBe(names.length);
     for (const n of names) expect(n).toMatch(/^mikxx_[a-z]+(_[a-z]+)+$/);
   });

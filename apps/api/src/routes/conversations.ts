@@ -18,10 +18,14 @@ const Send = z
     kind: z.enum(["session", "template"]),
     purpose: z.enum(["marketing", "transactional", "support"]),
     text: z.string().min(1).max(4096).optional(),
+    media: z
+      .object({ type: z.enum(["image", "video", "document"]), link: z.string().url().max(2000), filename: z.string().max(240).optional() })
+      .strict()
+      .optional(),
     template_id: Uuid.optional(),
     components: z.array(z.unknown()).max(20).optional(),
   })
-  .refine((b) => (b.kind === "session" ? !!b.text : !!b.template_id), { message: "session needs text; template needs template_id" });
+  .refine((b) => (b.kind === "session" ? !!b.text || !!b.media : !!b.template_id), { message: "session needs text or media; template needs template_id" });
 const EscQuery = Paging.extend({ status: z.enum(["open", "assigned", "resolved"]).optional() });
 const Resolve = z.object({ note: z.string().max(2000).optional(), resume_ai: z.boolean().default(false) });
 const Draft = z.object({ conversation_id: Uuid });
@@ -151,6 +155,7 @@ export default async function conversationRoutes(app: FastifyInstance): Promise<
         kind: body.kind,
         purpose: body.purpose,
         text: body.text,
+        media: body.media,
         template: body.template_id ? { templateId: body.template_id, components: body.components } : undefined,
         sentBy: sender(p),
       });

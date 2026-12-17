@@ -140,12 +140,17 @@ export class GraphMetaGateway implements MetaGateway {
   async sendWhatsApp(creds: MetaCredentials, input: WhatsAppSendInput): Promise<{ messageId: string }> {
     const to = input.to.replace(/^\+/, "");
     const body: Record<string, unknown> = { messaging_product: "whatsapp", recipient_type: "individual", to };
-    if (input.message.type === "text") {
+    const m = input.message;
+    if (m.type === "text") {
       body.type = "text";
-      body.text = { body: input.message.text, preview_url: input.message.previewUrl ?? false };
-    } else {
+      body.text = { body: m.text, preview_url: m.previewUrl ?? false };
+    } else if (m.type === "template") {
       body.type = "template";
-      body.template = { name: input.message.name, language: { code: input.message.language }, ...(input.message.components?.length ? { components: input.message.components } : {}) };
+      body.template = { name: m.name, language: { code: m.language }, ...(m.components?.length ? { components: m.components } : {}) };
+    } else {
+      // Cloud API media by public HTTPS link; Meta fetches it. Caption on all three, filename on documents.
+      body.type = m.type;
+      body[m.type] = { link: m.link, ...(m.caption ? { caption: m.caption } : {}), ...(m.type === "document" && m.filename ? { filename: m.filename } : {}) };
     }
     const r = await this.client.request<{ messages?: { id: string }[] }>("POST", `${input.phoneNumberId}/messages`, creds.accessToken, body);
     const id = r.messages?.[0]?.id;

@@ -19,6 +19,8 @@ export interface SendRequest {
   kind: "session" | "template";
   purpose: "marketing" | "transactional" | "support";
   text?: string;
+  /** Session media message (image, video or document by public HTTPS link); text becomes the caption. */
+  media?: { type: "image" | "video" | "document"; link: string; filename?: string };
   template?: { templateId: string; components?: unknown[] };
   sentBy: { kind: SenderKind; id?: string };
   campaignId?: string;
@@ -128,7 +130,18 @@ export async function sendMessage(deps: Deps, brandId: string, req: SendRequest)
  * executor such as the WhatsApp test send). `note` is merged into the stored policy decision.
  */
 export async function recordOutbound(tx: Tx, deps: Deps, brandId: string, req: SendRequest, note: Record<string, unknown> = {}): Promise<SendResult> {
-  if (req.kind === "session" && !req.text?.trim()) throw badRequest("text is required for a session message");
+  if (req.kind === "session" && !req.text?.trim() && !req.media) throw badRequest("text or media is required for a session message");
+  if (req.media) {
+    if (req.kind !== "session") throw badRequest("media is only for session messages");
+    let u: URL;
+    try {
+      u = new URL(req.media.link);
+    } catch {
+      throw badRequest("media.link must be a URL");
+    }
+    if (u.protocol !== "https:") throw badRequest("media.link must use https");
+    if (req.text && req.text.length > 1024) throw badRequest("a media caption is limited to 1024 characters");
+  }
   if (req.kind === "template" && !req.template?.templateId) throw badRequest("template.templateId is required");
   if (req.text && req.text.length > 4096) throw badRequest("text exceeds WhatsApp's 4096 character limit");
   const contact = await one<ContactRow>(tx, "SELECT id, phone_e164, opted_out_at, last_inbound_at FROM contacts WHERE id = $1", [req.contactId]);
@@ -143,7 +156,9 @@ export async function recordOutbound(tx: Tx, deps: Deps, brandId: string, req: S
   const conversationId = await openConversation(tx, brandId, contact.id, req.conversationId);
   const body =
     req.kind === "session"
-      ? { text: req.text }
+      ? req.media
+        ? { media: { type: req.media.type, link: req.media.link, ...(req.media.filename ? { filename: req.media.filename } : {}) }, ...(req.text ? { caption: req.text } : {}) }
+        : { text: req.text }
       : { template: template!.name, language: template!.language, components: req.template!.components ?? [] };
   const status = decision.allow ? "queued" : "blocked";
   const msg = await one<{ id: string }>(
@@ -152,7 +167,7 @@ export async function recordOutbound(tx: Tx, deps: Deps, brandId: string, req: S
         policy_decision, sent_by_kind, sent_by_id, campaign_id)
      VALUES ($1,$2,$3,'outbound',$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
     [
-      brandId, conversationId, contact.id, req.kind === "session" ? "text" : "template", req.purpose, body,
+      brandId, conversationId, contact.id, req.kind === "session" ? (req.media ? req.media.type : "text") : "template", req.purpose, body,
       template?.id ?? null, status, { ...decision, ...note }, req.sentBy.kind, req.sentBy.id ?? null, req.campaignId ?? null,
     ],
   );
@@ -250,7 +265,14 @@ export async function deliverMessage(deps: Deps, data: { brandId: string; messag
       message:
         m.kind === "template"
           ? { type: "template", name: template!.name, language: template!.language, components: (m.body.components as unknown[]) ?? [] }
-          : { type: "text", text: String(m.body.text ?? "") },
+          : m.kind === "image" || m.kind === "video" || m.kind === "document"
+            ? {
+                type: m.kind,
+                link: String((m.body.media as { link?: string } | undefined)?.link ?? ""),
+                ...(m.body.caption ? { caption: String(m.body.caption) } : {}),
+                ...((m.body.media as { filename?: string } | undefined)?.filename ? { filename: String((m.body.media as { filename?: string }).filename) } : {}),
+              }
+            : { type: "text", text: String(m.body.text ?? "") },
     });
     await deps.db.brand(brandId, async (tx) => {
       await tx.query("UPDATE messages SET status = 'sent', wa_message_id = $2, error = NULL, status_at = $3 WHERE id = $1 AND status = 'queued'", [messageId, sent.messageId, deps.now()]);

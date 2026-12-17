@@ -5,6 +5,7 @@ import { audit, many, one } from "../db.ts";
 import { notFound } from "../errors.ts";
 import { BrandParams, Paging, doc, parse } from "../http.ts";
 import { registerExecutor } from "../services/approvals.ts";
+import { queueCustomRun } from "../services/custom-workflows.ts";
 import { createQueuedRun, withRefusalAudit, dependencyClosure, getConfig, getWorkflow, loadCatalogFile, onEnableApproved, startRun, syncCatalog, updateConfig } from "../services/workflows.ts";
 
 const WfId = z.string().regex(/^(MX|SW)-\d{3}$/);
@@ -30,7 +31,9 @@ const NewRun = z.object({
 });
 const RunPatch = z.object({ status: RunStatus, output: z.unknown().optional(), error: z.unknown().optional(), approval_id: z.string().uuid().optional() });
 const ManualRun = z.object({ input: z.record(z.string(), z.unknown()).default({}) }).default({ input: {} });
-const RunQuery = Paging.extend({ workflow_id: WfId.optional(), status: RunStatus.optional() });
+const AnyWfId = z.string().regex(/^((MX|SW)-\d{3}|CW-\d{4})$/);
+const RunQuery = Paging.extend({ workflow_id: AnyWfId.optional(), status: RunStatus.optional() });
+const RunWfParams = z.object({ brandId: z.string().uuid(), id: AnyWfId });
 
 registerExecutor("workflow.enable", (p, { tx, approval }) => onEnableApproved(tx, approval, p));
 
@@ -149,12 +152,16 @@ export default async function workflowRoutes(app: FastifyInstance): Promise<void
     });
 
     // Manual start for the built-in engine: queued here, executed by the worker.
-    s.post("/v1/brands/:brandId/workflows/:id/run", { schema: doc("workflows", "Start a run now (workflow must be enabled)", { params: BrandWfParams, body: ManualRun }) }, async (req, reply) => {
-      const { brandId, id } = parse(BrandWfParams, req.params);
+    s.post("/v1/brands/:brandId/workflows/:id/run", { schema: doc("workflows", "Start a run now (catalog or custom workflow; must be enabled)", { params: RunWfParams, body: ManualRun }) }, async (req, reply) => {
+      const { brandId, id } = parse(RunWfParams, req.params);
       const body = parse(ManualRun, req.body ?? {});
       const p = authorize(req, brandId, "workflows.run");
       const actor = actorOf(p);
-      const out = await withRefusalAudit(deps, brandId, id, actor, () => db.brand(brandId, (tx) => createQueuedRun(tx, brandId, id, body.input, actor)));
+      const out = await withRefusalAudit(deps, brandId, id, actor, () =>
+        db.brand(brandId, (tx) =>
+          id.startsWith("CW-") ? queueCustomRun(tx, brandId, id, body.input, "manual", `${actor.kind}:${actor.id}`) : createQueuedRun(tx, brandId, id, body.input, actor),
+        ),
+      );
       // Enqueue after commit so the worker always finds the row.
       await deps.queue.enqueue("workflows", "run", { runId: out.run_id, brandId, workflowId: id }, { jobId: `run-${out.run_id}` });
       return reply.status(202).send(out);

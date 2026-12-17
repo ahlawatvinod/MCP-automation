@@ -68,7 +68,14 @@ export async function platformOverview(tx: Tx): Promise<Record<string, unknown>>
             (SELECT count(*)::int FROM messages m WHERE m.brand_id = b.id AND m.created_at > now() - interval '30 days') AS messages_30d,
             (SELECT count(*)::int FROM escalations e WHERE e.brand_id = b.id AND e.status <> 'resolved') AS open_escalations,
             (SELECT count(*)::int FROM approval_requests a WHERE a.brand_id = b.id AND a.status = 'pending') AS pending_approvals,
-            (SELECT count(*)::int FROM workflow_configs w WHERE w.brand_id = b.id AND w.enabled) AS workflows_enabled
+            (SELECT count(*)::int FROM workflow_configs w WHERE w.brand_id = b.id AND w.enabled) AS workflows_enabled,
+            (SELECT count(*)::int FROM custom_workflows cw WHERE cw.brand_id = b.id AND cw.status <> 'archived') AS custom_workflows,
+            (SELECT count(*)::int FROM custom_workflows cw WHERE cw.brand_id = b.id AND cw.status = 'enabled') AS custom_enabled,
+            (SELECT count(*)::int FROM workflow_runs r WHERE r.brand_id = b.id AND r.status IN ('queued','running','waiting','awaiting_approval')) AS runs_active,
+            (SELECT count(*)::int FROM workflow_runs r WHERE r.brand_id = b.id AND r.status IN ('failed','blocked') AND r.started_at > now() - interval '24 hours') AS runs_failed_24h,
+            (SELECT count(*)::int FROM credentials c WHERE c.brand_id = b.id) AS credentials,
+            (SELECT count(*)::int FROM channel_accounts c WHERE c.brand_id = b.id AND c.kind = 'whatsapp_phone') AS whatsapp_numbers,
+            (SELECT count(*)::int FROM channel_accounts c WHERE c.brand_id = b.id AND c.kind = 'ad_account') AS ad_accounts
        FROM brands b ORDER BY b.slug`,
   );
   const matrix = await many<{ brand_id: string; provider: string; activation_state: string; status: string; last_test_at: Date | null }>(

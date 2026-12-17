@@ -18,7 +18,8 @@ export interface WhatsAppSendInput {
   to: string; // E.164 without "+" is what Meta expects; gateway handles conversion
   message:
     | { type: "text"; text: string; previewUrl?: boolean }
-    | { type: "template"; name: string; language: string; components?: unknown[] };
+    | { type: "template"; name: string; language: string; components?: unknown[] }
+    | { type: "image" | "video" | "document"; link: string; caption?: string; filename?: string };
 }
 
 export interface MetaGateway {
