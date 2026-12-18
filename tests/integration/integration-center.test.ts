@@ -43,11 +43,14 @@ describe("integration center", () => {
         expect(i.capabilities, i.key).toEqual([]);
       }
     }
-    for (const k of ["gmail", "google_calendar", "google_drive", "google_sheets", "linkedin", "youtube", "google_ads", "google_analytics", "razorpay", "stripe", "google_maps", "sms", "crm_api"]) {
+    for (const k of ["youtube", "google_ads", "google_maps", "crm_api"]) {
       expect(item(c, k)?.status, k).toBe("pending");
+      expect(item(c, k)?.needs[0], k).toBeTruthy(); // the reason it is not built
     }
-    // Built (0013) but no credential: not configured, never connected.
-    for (const k of ["smtp", "hostinger_email", "telegram", "website_api", "custom_webhook"]) expect(item(c, k)?.status, k).toBe("not_configured");
+    // Built (0013, 0014) but no credential: not configured, never connected.
+    for (const k of ["smtp", "hostinger_email", "telegram", "website_api", "custom_webhook", "gmail", "google_calendar", "google_drive", "google_sheets", "google_analytics", "linkedin", "razorpay", "stripe", "sms"]) {
+      expect(item(c, k)?.status, k).toBe("not_configured");
+    }
     // Dependent workflows come from the catalog.
     expect(item(c, "whatsapp").dependent_workflows.length).toBeGreaterThan(10);
     expect(item(c, "whatsapp").webhooks).toMatchObject({ callback_url: expect.stringMatching(/\/webhooks\/meta$/), verify_token_configured: true, signature_secret_configured: true });
@@ -127,7 +130,7 @@ describe("integration center", () => {
     expect(centerStatus(base)).toBe("connected");
     expect(centerStatus({ ...base, status: "live_verified", activation_state: "live" })).toBe("verified");
     expect(centerStatus({ ...base, activation_state: "disabled" })).toBe("disabled");
-    expect(centerStatus({ ...base, token_expires_at: new Date(Date.now() - 1).toISOString() })).toBe("expired");
+    expect(centerStatus({ ...base, token_expires_at: new Date(now.getTime() - 1).toISOString() })).toBe("expired");
   });
 
   it("lists the MCP server's real tool registry for the dashboard", async () => {

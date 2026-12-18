@@ -27,11 +27,15 @@ queue and `workflow_runs` table as catalog workflows.
 ```
 
 - Triggers: `manual`, `cron` (UTC, 5 fields), `event` (one of the engine's event names,
-  including `webhook.received` and `telegram.received` from the brand's own systems).
+  including `webhook.received`, `telegram.received` and `payment.event` from the brand's own systems).
 - Connector steps: `{"type": "call", "api": "connectorSend", "params": {"id": "smtp"}, "body":
   {"request": {"kind": "email", "to": "…", "subject": "…", "text": "…"}}}` requests one send
   (always an approval); `{"type": "call", "api": "webhookDeliver", "body": {"event": "lead.won",
-  "data": {…}}}` queues one signed webhook delivery.
+  "data": {…}}}` queues one signed webhook delivery. `connectorSend` also takes `gmail`, `sms`,
+  `google_calendar`, `linkedin`, `razorpay` and `stripe` (each an approval). `sheetAppend`
+  (`{"values": [[…]]}`) and `driveFile` (`{"name", "mime_type", "content"}`) write to the
+  brand's own Google account without a per-call approval, under a daily limit;
+  `analyticsReport` reads GA4.
 - Steps (max 50): `call` an allowlisted Mikxx API endpoint, `sub` a catalog sub-workflow,
   `wait` (1 s to 30 days), `approval` (pauses the run until a person approves), `set` a
   variable, `stop`. Any step but `approval` may have a `when` condition.

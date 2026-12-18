@@ -116,8 +116,11 @@ export default async function integrationCenterRoutes(app: FastifyInstance): Pro
           const myCreds = creds.filter((x) => x.provider === credProvider);
           const myChannels = channels.filter((x) => (CHANNEL_KINDS[key] ?? []).includes(x.kind));
           const expiries = myChannels.map((x) => (x.permissions?.expires_at as string | null | undefined) ?? null).filter((x): x is string => Boolean(x));
+          const cfg = ((row as { config?: Record<string, unknown> } | undefined)?.config ?? {}) as Record<string, unknown>;
+          // OAuth connectors record their grant in the integration's config (see connector-oauth.ts).
+          if (typeof cfg.token_expires_at === "string") expiries.push(cfg.token_expires_at);
           const tokenExpiresAt = expiries.sort()[0] ?? null;
-          const granted = [...new Set(myChannels.flatMap((x) => ((x.permissions?.granted as string[] | undefined) ?? [])))];
+          const granted = [...new Set([...myChannels.flatMap((x) => ((x.permissions?.granted as string[] | undefined) ?? [])), ...((cfg.granted_scopes as string[] | undefined) ?? [])])];
           const missing = c.implemented ? c.scopes.filter((sc) => granted.length > 0 && !granted.includes(sc)) : [];
           const lastResult = row?.last_test_result ?? null;
           const status = c.implemented
@@ -133,14 +136,19 @@ export default async function integrationCenterRoutes(app: FastifyInstance): Pro
             status,
             raw: c.implemented ? { status: row?.status ?? "not_configured", activation_state: row?.activation_state ?? "disabled", live_approval_id: row?.live_approval_id ?? null } : null,
             mode: c.implemented ? (row?.activation_state ?? "disabled") : null,
+            account: c.implemented && c.auth === "oauth2" && cfg.connected_at ? { email: cfg.account ?? null, name: cfg.account_name ?? null, connected_at: cfg.connected_at } : null,
             credentials: myCreds.map((x) => ({ label: x.label, fingerprint: x.fingerprint, environment: x.environment, created_at: x.created_at, rotated_at: x.rotated_at })),
             channels: myChannels.map((x) => ({ id: x.id, kind: x.kind, external_id: x.external_id, display_name: x.display_name, health: x.health, checked_at: x.checked_at })),
             last_test: row?.last_test_at ? { at: row.last_test_at, ok: lastResult?.ok === true, error: lastResult?.ok === true ? null : (lastResult?.error ?? null), message: lastResult?.ok === true ? null : (lastResult?.message ?? null) } : null,
             scopes: { required: c.scopes, granted, missing, checked: granted.length > 0 },
             token: { expires_at: tokenExpiresAt, days_left: daysLeft, alert: daysLeft !== null && daysLeft <= EXPIRY_ALERT_DAYS },
             webhooks: c.webhooks
-              ? key === "custom_webhook" || key === "telegram"
-                ? { callback_url: `${deps.config.PUBLIC_BASE_URL.replace(/\/$/, "")}/hooks/${key === "telegram" ? "telegram" : "custom"}/${brandId}`, signature_secret_configured: key === "telegram" ? true : myCreds.some((x) => x.label === "inbound"), inbound_enabled: (row as { config?: Record<string, unknown> } | undefined)?.config?.inbound_enabled === true }
+              ? key === "custom_webhook" || key === "telegram" || key === "razorpay" || key === "stripe"
+                ? {
+                    callback_url: `${deps.config.PUBLIC_BASE_URL.replace(/\/$/, "")}/hooks/${key === "custom_webhook" ? "custom" : key}/${brandId}`,
+                    signature_secret_configured: key === "telegram" ? true : myCreds.some((x) => x.label === (key === "custom_webhook" ? "inbound" : "webhook")),
+                    inbound_enabled: (key === "razorpay" || key === "stripe" ? cfg.webhook_enabled : cfg.inbound_enabled) === true,
+                  }
                 : c.integration && c.integration !== "anthropic" && c.integration !== "meta_marketing"
                 ? { callback_url: `${deps.config.PUBLIC_BASE_URL}/webhooks/meta`, verify_token_configured: Boolean(secrets.verifyToken), signature_secret_configured: Boolean(secrets.appSecret), last_event_at: hooks?.last_at ?? null, events_24h: hooks?.n24 ?? 0, failed_24h: hooks?.failed24 ?? 0 }
                 : { callback_url: null, note: "Webhooks will be configured when this connector is implemented" }

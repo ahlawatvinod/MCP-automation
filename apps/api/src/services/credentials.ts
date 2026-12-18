@@ -3,8 +3,8 @@ import { audit, one, type Tx } from "../db.ts";
 import type { Deps, MetaCredentials } from "../deps.ts";
 import { policyDenied } from "../errors.ts";
 
-export type Provider = "meta_app" | "whatsapp" | "meta_marketing" | "anthropic" | "smtp" | "custom" | "custom_webhook" | "website_api" | "hostinger_email" | "telegram";
-export type IntegrationProvider = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "custom_webhook" | "website_api" | "smtp" | "hostinger_email" | "telegram";
+export type Provider = "meta_app" | "whatsapp" | "meta_marketing" | "anthropic" | "smtp" | "custom" | "custom_webhook" | "website_api" | "hostinger_email" | "telegram" | "gmail" | "google_calendar" | "google_drive" | "google_sheets" | "google_analytics" | "linkedin" | "razorpay" | "stripe" | "sms";
+export type IntegrationProvider = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "custom_webhook" | "website_api" | "smtp" | "hostinger_email" | "telegram" | "gmail" | "google_calendar" | "google_drive" | "google_sheets" | "google_analytics" | "linkedin" | "razorpay" | "stripe" | "sms";
 export type ChannelKind = "waba" | "whatsapp_phone" | "facebook_page" | "instagram_account" | "ad_account" | "lead_form";
 
 export interface ChannelRow {

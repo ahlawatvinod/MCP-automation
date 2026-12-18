@@ -114,13 +114,20 @@ Conventions
 | GET | /v1/brands/{brandId}/integration-center | brand.read | status per connector: not_configured, pending, connected, verified, expired, error, disabled |
 | POST | /v1/brands/{brandId}/integrations/{provider}/disconnect | credentials.manage (people) | switch off and delete stored credentials |
 | POST | /v1/brands/{brandId}/integrations/{provider}/webhook-test | integrations.manage | local self-test of /webhooks/meta (handshake, signatures) |
-| GET | /v1/brands/{brandId}/connectors/{id}/config | brand.read | direct connector (custom_webhook, website_api, smtp, hostinger_email, telegram): non-secret settings, inbound URL |
+| GET | /v1/brands/{brandId}/connectors/{id}/config | brand.read | direct connector (custom_webhook, website_api, smtp, hostinger_email, telegram, gmail, google_calendar, google_drive, google_sheets, google_analytics, linkedin, razorpay, stripe, sms): non-secret settings, inbound URL, OAuth connection state |
 | PUT | /v1/brands/{brandId}/connectors/{id}/config | integrations.manage | save settings; a new destination resets a passed test to `configured` |
-| POST | /v1/brands/{brandId}/connectors/{id}/send | approvals.request | `{request: {kind: email\|telegram_message\|website_request, …}}` → 202 approval (`email.send`, `telegram.send`, `website.request`); sandbox: test recipients only |
+| POST | /v1/brands/{brandId}/connectors/{id}/send | approvals.request | `{request: {kind: email\|telegram_message\|website_request\|sms\|calendar_event\|linkedin_post\|payment_link, …}}` → 202 approval (`email.send`, `telegram.send`, `website.request`, `sms.send`, `calendar.create_event`, `linkedin.publish`, `payment_link.create`); sandbox: test recipients and test keys only; LinkedIn: live only |
+| POST | /v1/brands/{brandId}/connectors/{id}/oauth/start | credentials.manage (people) | Google connectors and linkedin → `{url, expires_at}`; single-use state, 10 minutes; Google adds PKCE S256 |
+| GET | /oauth/connectors/callback | state | exchanges the code, stores the token encrypted, → 303 dashboard `/integrations?connected=` or `?oauth_error=` |
+| POST | /v1/brands/{brandId}/connectors/google_sheets/append | workflows.run | `{values: [[…]]}` (≤100 rows) → 202 queued; verified + switched on; daily limit |
+| POST | /v1/brands/{brandId}/connectors/google_drive/files | workflows.run | `{name, mime_type, content}` (text, ≤256 KB) → 202 queued; daily limit |
+| POST | /v1/brands/{brandId}/connectors/google_analytics/report | analytics.read | `{start_date, end_date, metrics, dimensions, limit}` → GA4 runReport rows (read-only) |
 | POST | /v1/brands/{brandId}/connectors/custom_webhook/deliver | workflows.run | `{event, data}` → 202 queued signed delivery; dry_run when transport is dry_run; daily limit |
 | POST | /v1/brands/{brandId}/connectors/telegram/webhook | integrations.manage | → 202 approval `telegram.set_webhook` |
 | GET | /v1/brands/{brandId}/connectors/deliveries | brand.read | `?provider=&direction=&limit=` delivery log (masked targets, no bodies or secrets) |
 | POST | /hooks/custom/{brandId} | signature | `X-Mikxx-Timestamp`, `X-Mikxx-Signature: sha256=HMAC(inbound secret, ts + "." + body)`, `X-Mikxx-Delivery`; 5-minute window; replay → duplicate; emits `webhook.received` |
+| POST | /hooks/razorpay/{brandId} | signature | `X-Razorpay-Signature` = hex HMAC(webhook secret, raw body); dedupe on `X-Razorpay-Event-Id`; emits `payment.event` (ids, amount, status; no customer data) |
+| POST | /hooks/stripe/{brandId} | signature | `Stripe-Signature: t=,v1=` over `t + "." + body`, 5-minute window; dedupe on event id; emits `payment.event` |
 | POST | /hooks/telegram/{brandId} | secret token | `X-Telegram-Bot-Api-Secret-Token`; emits `telegram.received`; switched off → 200 and dropped |
 | GET | /v1/brands/{brandId}/audit | audit.read | `?action=&limit=` |
 | GET | /v1/brands/{brandId}/analytics/summary | analytics.read | messages, consent, leads, campaigns, ads spend, escalations |

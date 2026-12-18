@@ -336,6 +336,6 @@ describe("integration center and secrets", () => {
     const viewer = await createUser(h, "viewer@dc.test");
     await addMember(h, viewer.id, brand, "viewer");
     expect((await api("PUT", `${B()}/connectors/smtp/config`, viewer.token, { host: "x.example", port: 465, security: "tls", username: "u", from_address: "a@b.example" })).statusCode).toBe(403);
-    expect((await api("GET", `${B()}/connectors/gmail/config`, admin.token)).json().error.code).toBe("policy.unknown_provider");
+    expect((await api("GET", `${B()}/connectors/youtube/config`, admin.token)).json().error.code).toBe("policy.unknown_provider");
   });
 });

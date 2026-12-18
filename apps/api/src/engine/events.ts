@@ -27,7 +27,8 @@ export type EngineEventName =
   | "contact.stage_changed"
   | "deploy.completed"
   | "webhook.received"
-  | "telegram.received";
+  | "telegram.received"
+  | "payment.event";
 
 export async function emitEvent(tx: Tx, brandId: string, name: EngineEventName, payload: Record<string, unknown>): Promise<void> {
   await tx.query("INSERT INTO engine_events (brand_id, name, payload) VALUES ($1,$2,$3)", [brandId, name, payload]);
@@ -59,4 +60,5 @@ export const EVENT_PAYLOAD_KEYS: Record<EngineEventName, readonly string[] | nul
   "deploy.completed": null, // sent by the deploy pipeline through the run endpoint
   "webhook.received": ["delivery_id", "event", "data"], // routes/direct-connectors.ts (signed inbound custom webhook)
   "telegram.received": ["delivery_id", "update_id", "chat_id", "from_username", "text"], // routes/direct-connectors.ts
+  "payment.event": ["delivery_id", "provider", "type", "object_id", "amount", "currency", "status"], // routes/direct-connectors.ts (signed Razorpay/Stripe webhooks)
 };

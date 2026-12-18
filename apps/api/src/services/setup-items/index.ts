@@ -8,3 +8,4 @@ import "./live-safety.ts";
 import "./channels.ts";
 import "./consent-policy.ts";
 import "./ad-limits.ts";
+import "./oauth-apps.ts";

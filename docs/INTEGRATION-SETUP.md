@@ -49,6 +49,15 @@ Simulated tests in the repository use offline fakes and never change these statu
 | SMTP email | Host, port (465 TLS or 587 STARTTLS), username, password, sender address, test recipients | Credentials (`smtp`, the password), card → Settings | Test = connect, TLS and login; **sends nothing**. Each email needs approval; sandbox sends only to test recipients |
 | Hostinger Email | Mailbox address and password, sender address, test recipients | Credentials (`hostinger_email`), card → Settings | Preset `smtp.hostinger.com:465` (TLS), as Hostinger publishes it; otherwise as SMTP |
 | Telegram Bot API | Bot token from @BotFather; test chat ids (send `/start` to the bot, then read the id) | Credentials (`telegram`), card → Settings | Test = `getMe`. Each message needs approval; sandbox sends only to test chats. Webhook registration (`setWebhook`) needs approval |
+| Gmail | Platform Google OAuth app (once); the brand's Google account; test recipients | Card → Settings → **Connect account** | Scope `gmail.send` only (cannot read mail). Test = token refresh with that scope granted; **sends nothing**. Each email needs approval; sandbox: test recipients only |
+| Google Calendar | As Gmail; calendar ID (default `primary`); test attendees | Card → Settings → Connect account | Scope `calendar.events`. Test = `events.list`. Events are created with `sendUpdates=none` (no invitation emails), one approval each; sandbox: test attendees only |
+| Google Drive | As Gmail | Card → Settings → Connect account | Scope `drive.file`: Mikxx sees only files it created. Test = `files.list`. Text/CSV/JSON files from workflows, daily limit |
+| Google Sheets | As Gmail; spreadsheet ID and tab name | Card → Settings → Connect account | Scope `spreadsheets`. Test = read the sheet and check the tab exists. Rows appended from workflows (`RAW`, insert rows), daily limit |
+| Google Analytics 4 | As Gmail; GA4 property ID (numbers) | Card → Settings → Connect account | Scope `analytics.readonly`. Test = property metadata. Reports are read-only |
+| LinkedIn (member posts) | Platform LinkedIn app with *Sign In with LinkedIn using OpenID Connect* and *Share on LinkedIn* (once); the member signs in | Card → Settings → Connect account | Test = `userinfo`. No sandbox for posts: they need live activation (two-person) and one approval each. Tokens last 60 days, then reconnect (card shows *Expired*) |
+| Razorpay | Key ID (`rzp_test_…` first) in Settings, key secret as credential; webhook secret as credential label `webhook` | Credentials (`razorpay`), card → Settings | Test = list payments. Payment links need approval and stay under *Max amount*; Razorpay is told not to SMS/email anyone. Sandbox: test keys only |
+| Stripe | Secret key `sk_test_…` (or a restricted key with Prices and Payment Links write); webhook signing secret as label `webhook` | Credentials (`stripe`), card → Settings | Test = list payment links. Each link = one price + one payment link, idempotent, approval and *Max amount*. Sandbox: test keys only |
+| SMS (Twilio) | Account SID, sender number or Messaging Service SID, auth token, test numbers (E.164) | Credentials (`sms`, the auth token), card → Settings | Test = fetch the account (must be active); **sends nothing**. Each SMS needs approval; sandbox: test numbers only. Trial accounts can only text verified numbers |
 
 Webhook callback URL (WhatsApp and Meta), shown on the card:
 `https://automation-staging.mikxx.com/webhooks/meta` (staging) — set it in the Meta App
@@ -111,10 +120,57 @@ secret token; updates without that token are refused. Each update id is accepted
 starts workflows triggered by `telegram.received` with `{delivery_id, update_id, chat_id,
 from_username, text}`.
 
+### Google and LinkedIn (OAuth)
+
+One OAuth app per provider serves every brand. A superadmin sets it up once:
+
+1. **Google**: Google Cloud Console → APIs & Services → enable Gmail API, Google Calendar API,
+   Google Drive API, Google Sheets API and Google Analytics Data API → OAuth consent screen
+   (External; add the scopes above) → Credentials → *OAuth client ID* → Web application →
+   Authorized redirect URI `https://automation-staging.mikxx.com/oauth/connectors/callback`.
+   While the consent screen is in *Testing*, only listed test users can connect and refresh
+   tokens expire after 7 days; publishing it with `gmail.send` and `spreadsheets` requires
+   Google's verification.
+2. **LinkedIn**: LinkedIn Developer Portal → create an app → Products: *Sign In with LinkedIn
+   using OpenID Connect* and *Share on LinkedIn* → Auth → redirect URL as above.
+3. Dashboard → **Setup** → *Google OAuth app* / *LinkedIn OAuth app* → Configure (client ID and
+   secret; the secret goes to the platform vault) → **Test connection**. The test sends an
+   invalid code to the token endpoint: a right client is told the code is bad, a wrong one
+   `invalid_client`. Nothing is authorised. (`GOOGLE_OAUTH_CLIENT_ID/SECRET` and
+   `LINKEDIN_CLIENT_ID/SECRET` env vars are a fallback.)
+
+Then, per brand, card → Settings → **Connect account** (sign-in icon) opens Google or LinkedIn.
+Each connector asks only for its own scope (Gmail never gets Drive access) plus `openid email`.
+The browser carries only a one-time `state` (10 minutes); Google sign-ins also use PKCE. The
+refresh token (Google) or access token (LinkedIn) is stored encrypted as the connector's
+credential and is never shown; the card shows the account's email and the granted scopes.
+Connecting makes the card *Pending*: run the test to make it *Connected*. If the person
+unticks a permission on the consent screen, the test fails with `missing_scopes`.
+
+LinkedIn posts use `POST https://api.linkedin.com/rest/posts` with `LinkedIn-Version`
+(`LINKEDIN_API_VERSION`, default `202611`) and `X-Restli-Protocol-Version: 2.0.0`; text is
+escaped for LinkedIn's "little text" format.
+
+### Payment links and payment webhooks (Razorpay, Stripe)
+
+A payment link is created only after an approval, under the connector's *Max amount* (smallest
+currency unit: paise, cents), and in sandbox only with test keys. The link URL appears in the
+delivery log; Mikxx does not send it to anyone (Razorpay's own SMS/email notifications are
+switched off). Payment webhooks: switch on *Accept payment webhooks*, store the provider's
+webhook secret as credential label `webhook`, and register
+
+- Razorpay: `https://<api host>/hooks/razorpay/{brandId}` (Dashboard → Webhooks; the
+  `X-Razorpay-Signature` is checked against the raw body; each `X-Razorpay-Event-Id` once)
+- Stripe: `https://<api host>/hooks/stripe/{brandId}` (Developers → Webhooks; `Stripe-Signature`
+  checked with a 5-minute window; each event id once)
+
+Accepted events start custom workflows triggered by `payment.event` with `{delivery_id,
+provider, type, object_id, amount, currency, status}`; customer details are not stored.
+
 ## Connectors registered but not built (status: Pending)
 
-Gmail, Google Calendar, Google Drive, Google Sheets, Google Ads, Google Analytics, Google Maps,
-YouTube, LinkedIn, Razorpay, Stripe, SMS and CRM APIs. They appear in the integration center as **Pending** with what they
+Google Ads (needs a developer token approved by Google), YouTube (uploads from unaudited API
+projects stay private), Google Maps (billed per call) and an external CRM (not chosen yet). They appear in the integration center as **Pending** with what they
 will need, so dependent planning is visible, but nothing can be connected and no workflow can
 call them. Each one becomes available only after it is implemented and passes a real test
 against a sandbox or test account (`GET /v1/connectors` lists the registry).
@@ -130,11 +186,14 @@ against a sandbox or test account (`GET /v1/connectors` lists the registry).
 | Changing a member's role | another admin (`brand.member_role`), or the superadmin directly |
 | One email, Telegram message or changing website request | another person (`email.send`, `telegram.send`, `website.request`) |
 | Registering the Telegram webhook | another person (`telegram.set_webhook`) |
+| One SMS, calendar event or payment link | another person (`sms.send`, `calendar.create_event`, `payment_link.create`) |
+| One LinkedIn post (connector must be live) | another person (`linkedin.publish`) |
 
 ## Checks blocked until credentials exist
 
-Real provider tests for WhatsApp, Meta Graph, Marketing API, Claude, and the five direct
-connectors cannot run until the owner stores the credentials above for a brand. The direct
-connectors were tested offline (a recording gateway) and their network guard was unit-tested;
-none has made a real call yet, so none is marked connected or verified. Until then those cards stay **Not configured**
+Real provider tests for WhatsApp, Meta Graph, Marketing API, Claude, and the fourteen direct
+connectors cannot run until the owner stores the credentials above for a brand (and, for Google
+and LinkedIn, sets up the OAuth apps). The direct connectors were tested offline (a recording
+gateway answering like each provider's documented API) and their network guard was
+unit-tested; none has made a real call yet, so none is marked connected or verified. Until then those cards stay **Not configured**
 and the readiness report lists them as blocked, not failed.

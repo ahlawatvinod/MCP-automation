@@ -5,7 +5,7 @@ import { hashPassword } from "@mikxx/core";
 import { buildApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { Db } from "../../apps/api/src/db.ts";
-import type { ConnectorGateway, Deps, EmailMessage, HttpResult, SmtpSettings, MetaAdInsightRow, MetaAssetInfo, MetaGateway, MetaInsightPoint, MetaTokenInfo, SupportAI, SupportReply } from "../../apps/api/src/deps.ts";
+import type { ConnectorGateway, Deps, EmailMessage, HttpMethod, HttpResult, SmtpSettings, MetaAdInsightRow, MetaAssetInfo, MetaGateway, MetaInsightPoint, MetaTokenInfo, SupportAI, SupportReply } from "../../apps/api/src/deps.ts";
 import { MemoryJobQueue } from "../../apps/api/src/queues.ts";
 
 export const OWNER_URL = process.env.TEST_DATABASE_OWNER_URL ?? "postgres://mikxx_owner:dev_owner_pw@localhost:5432/mikxx_test";
@@ -87,8 +87,10 @@ export class FakeConnectorGateway implements ConnectorGateway {
     }
     return Promise.resolve(value());
   }
-  httpRequest(method: "GET" | "POST", url: string, headers: Record<string, string>, body?: string) {
-    return this.take("httpRequest", [method, url, headers, body], () => this.http.shift() ?? { status: 200, body: "ok" });
+  /** Answers by URL (checked before the queue); return undefined to fall through. */
+  route: ((method: HttpMethod, url: string, headers: Record<string, string>, body?: string) => HttpResult | undefined) | null = null;
+  httpRequest(method: HttpMethod, url: string, headers: Record<string, string>, body?: string) {
+    return this.take("httpRequest", [method, url, headers, body], () => this.route?.(method, url, headers, body) ?? this.http.shift() ?? { status: 200, body: "ok" });
   }
   smtpVerify(s: SmtpSettings) {
     return this.take("smtpVerify", [s], () => ({ ok: true as const }));

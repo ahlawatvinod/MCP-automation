@@ -195,6 +195,20 @@ try {
   await page.screenshot({ path: join(shots, "integrations-smtp-settings.png") });
   await page.keyboard.press("Escape");
 
+  // OAuth connector: Sheets settings save; Connect stays disabled with no platform OAuth app.
+  current = "/integrations (Google Sheets settings)";
+  await page.locator(".card", { has: page.getByText("Google Sheets", { exact: true }) }).getByRole("button", { name: "Settings" }).click();
+  const gs = page.locator(".drawer");
+  if (!(await gs.getByRole("button", { name: "Connect account" }).isDisabled())) failures.push(`${current}: Connect account enabled without an OAuth app`);
+  await gs.getByLabel("Spreadsheet ID").fill("1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789");
+  await gs.getByLabel("Tab name").fill("Leads");
+  await gs.getByRole("button", { name: /^save$/i }).click();
+  await page.waitForTimeout(800);
+  const sheet = await h.owner.query("SELECT config FROM integrations WHERE brand_id = $1 AND provider = 'google_sheets'", [brandId]);
+  if (sheet.rows[0]?.config?.sheet_name !== "Leads") failures.push(`${current}: settings not saved (${JSON.stringify(sheet.rows[0]?.config ?? null)})`);
+  await page.screenshot({ path: join(shots, "integrations-sheets-settings.png") });
+  await page.keyboard.press("Escape");
+
   // The one write a person does most from the dashboard here: run an enabled workflow.
   if (process.env.DEBUG_CHECK) console.log("step", 'The one write a person');
   current = "/workflows (run now)";
@@ -221,4 +235,4 @@ if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
-console.log(`dashboard: ${PAGES.length} pages + night mode + ${MOBILE.length} phone pages rendered against the real API with no errors; builder created, enabled and ran a custom workflow; Run now queued a catalog run; SMTP settings saved from the Integrations page. Screenshots: reports/screens/`);
+console.log(`dashboard: ${PAGES.length} pages + night mode + ${MOBILE.length} phone pages rendered against the real API with no errors; builder created, enabled and ran a custom workflow; Run now queued a catalog run; SMTP and Google Sheets settings saved from the Integrations page. Screenshots: reports/screens/`);

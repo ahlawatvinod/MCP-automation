@@ -1,11 +1,25 @@
-import { Copy, History, Save, Send, Webhook } from "lucide-react";
+import { Copy, History, LogIn, Save, Send, Webhook } from "lucide-react";
 import { useEffect, useState } from "react";
 import { b, get, post, put } from "../api.ts";
 import { Button, Card, Chip, Drawer, Empty, Field, IconButton, LoadState, Select, Status, Switch, TextArea, fmtDate, useAction, useLoad } from "../ui.tsx";
 
-/** Connectors whose settings live in integrations.config (migration 0013). */
-export const DIRECT = ["custom_webhook", "website_api", "smtp", "hostinger_email", "telegram"];
-const SENDS: Record<string, "email" | "telegram_message" | "website_request"> = { smtp: "email", hostinger_email: "email", telegram: "telegram_message", website_api: "website_request" };
+/** Connectors whose settings live in integrations.config (migrations 0013 and 0014). */
+export const DIRECT = ["custom_webhook", "website_api", "smtp", "hostinger_email", "telegram", "gmail", "google_calendar", "google_drive", "google_sheets", "google_analytics", "linkedin", "razorpay", "stripe", "sms"];
+/** Connected by signing in at Google or LinkedIn, not with a pasted secret. */
+export const OAUTH = ["gmail", "google_calendar", "google_drive", "google_sheets", "google_analytics", "linkedin"];
+type Kind = "email" | "telegram_message" | "website_request" | "sms" | "calendar_event" | "linkedin_post" | "payment_link";
+const SENDS: Record<string, Kind> = {
+  smtp: "email",
+  hostinger_email: "email",
+  gmail: "email",
+  telegram: "telegram_message",
+  website_api: "website_request",
+  sms: "sms",
+  google_calendar: "calendar_event",
+  linkedin: "linkedin_post",
+  razorpay: "payment_link",
+  stripe: "payment_link",
+};
 
 type FieldSpec = { key: string; label: string; kind: "text" | "number" | "list" | "bool" | "select"; options?: string[] };
 const SMTP: FieldSpec[] = [
@@ -34,6 +48,39 @@ const FIELDS: Record<string, FieldSpec[]> = {
     { key: "health_path", label: "Health path", kind: "text" },
     { key: "auth", label: "Key header", kind: "select", options: ["bearer", "x_api_key"] },
     { key: "allowed_paths", label: "Allowed paths (comma separated)", kind: "list" },
+  ],
+  gmail: [
+    { key: "from_name", label: "Sender name", kind: "text" },
+    { key: "test_recipients", label: "Test recipients (comma separated)", kind: "list" },
+  ],
+  google_calendar: [
+    { key: "calendar_id", label: "Calendar ID", kind: "text" },
+    { key: "test_recipients", label: "Test attendees (comma separated)", kind: "list" },
+  ],
+  google_drive: [{ key: "daily_limit", label: "Daily limit", kind: "number" }],
+  google_sheets: [
+    { key: "spreadsheet_id", label: "Spreadsheet ID", kind: "text" },
+    { key: "sheet_name", label: "Tab name", kind: "text" },
+    { key: "daily_limit", label: "Daily limit", kind: "number" },
+  ],
+  google_analytics: [{ key: "property_id", label: "GA4 property ID", kind: "text" }],
+  linkedin: [{ key: "visibility", label: "Default visibility", kind: "select", options: ["CONNECTIONS", "PUBLIC"] }],
+  razorpay: [
+    { key: "key_id", label: "Key ID (rzp_test_…)", kind: "text" },
+    { key: "currency", label: "Currency", kind: "text" },
+    { key: "max_amount", label: "Max amount (paise)", kind: "number" },
+    { key: "webhook_enabled", label: "Accept payment webhooks", kind: "bool" },
+  ],
+  stripe: [
+    { key: "currency", label: "Currency", kind: "text" },
+    { key: "max_amount", label: "Max amount (cents)", kind: "number" },
+    { key: "webhook_enabled", label: "Accept payment webhooks", kind: "bool" },
+  ],
+  sms: [
+    { key: "account_sid", label: "Account SID", kind: "text" },
+    { key: "from", label: "Sender number (+…)", kind: "text" },
+    { key: "messaging_service_sid", label: "Messaging service SID", kind: "text" },
+    { key: "test_recipients", label: "Test numbers (comma separated)", kind: "list" },
   ],
 };
 
@@ -72,6 +119,26 @@ export function ConnectorSettings({ brandId, provider, name, onClose, onSaved }:
             {cfg.data.defaults.host}:{cfg.data.defaults.port} · {cfg.data.defaults.security}
           </span>
         )}
+        {provider && OAUTH.includes(provider) && (
+          <div className="row">
+            <span className="grow">
+              {cfg.data?.config?.account || cfg.data?.config?.account_name ? (
+                <Chip tone="info">{String(cfg.data.config.account ?? cfg.data.config.account_name)}</Chip>
+              ) : (
+                <Chip tone="warn">{cfg.data?.oauth?.app_ready ? "no account connected" : "platform OAuth app not set up"}</Chip>
+              )}
+            </span>
+            <IconButton
+              icon={LogIn}
+              label={cfg.data?.oauth?.connected ? "Reconnect account" : "Connect account"}
+              disabled={busy || !cfg.data?.oauth?.app_ready}
+              onClick={async () => {
+                const out = await run(() => post<{ url: string }>(b(brandId, `/connectors/${provider}/oauth/start`)));
+                if (out?.url) window.location.assign(out.url);
+              }}
+            />
+          </div>
+        )}
         {fields.map((f) =>
           f.kind === "bool" ? (
             <Switch key={f.key} label={f.label} checked={form[f.key] === true} onChange={(v) => setForm({ ...form, [f.key]: v })} />
@@ -81,7 +148,11 @@ export function ConnectorSettings({ brandId, provider, name, onClose, onSaved }:
             <Field key={f.key} label={f.label} type={f.kind === "number" ? "number" : "text"} value={String(form[f.key] ?? "")} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
           ),
         )}
-        <span className="faint">The password, token or signing key is stored separately as a credential and never shown.</span>
+        <span className="faint">
+          {provider && OAUTH.includes(provider)
+            ? "The account's token is stored encrypted and never shown. Connected is not verified: run a test."
+            : "The password, token or signing key is stored separately as a credential and never shown."}
+        </span>
         <div className="row">
           <Button
             variant="primary"
@@ -113,6 +184,9 @@ export function ConnectorSettings({ brandId, provider, name, onClose, onSaved }:
             {provider === "custom_webhook" && (
               <Chip tone={cfg.data.inbound_secret_configured ? "ok" : "warn"}>{cfg.data.inbound_secret_configured ? "inbound secret stored" : "store a credential with label inbound"}</Chip>
             )}
+            {(provider === "razorpay" || provider === "stripe") && (
+              <Chip tone={cfg.data.webhook_secret_configured ? "ok" : "warn"}>{cfg.data.webhook_secret_configured ? "webhook secret stored" : "store a credential with label webhook"}</Chip>
+            )}
           </Card>
         )}
         <Card title="Deliveries" icon={History} flat>
@@ -124,6 +198,15 @@ export function ConnectorSettings({ brandId, provider, name, onClose, onSaved }:
                     <div className="grow">
                       <div className="title">
                         {d.kind} · {d.target || "—"}
+                        {d.summary?.url || d.summary?.link ? (
+                          <>
+                            {" "}
+                            ·{" "}
+                            <a href={String(d.summary.url ?? d.summary.link)} target="_blank" rel="noreferrer noopener">
+                              open
+                            </a>
+                          </>
+                        ) : null}
                       </div>
                       <div className="faint">
                         {fmtDate(d.created_at)}
@@ -147,14 +230,29 @@ export function ConnectorSettings({ brandId, provider, name, onClose, onSaved }:
 
 function SendRequest({ brandId, provider, open, onClose, onDone }: { brandId: string; provider: string; open: boolean; onClose: () => void; onDone: () => void }) {
   const kind = SENDS[provider]!;
-  const [f, setF] = useState({ to: "", subject: "", text: "", method: "POST", path: "", body: "" });
+  const [f, setF] = useState({ to: "", subject: "", text: "", method: "POST", path: "", body: "", start: "", end: "", amount: "", reference: "" });
   const { run, busy } = useAction();
-  const request =
-    kind === "email"
-      ? { kind, to: f.to, subject: f.subject, text: f.text }
-      : kind === "telegram_message"
-        ? { kind, chat_id: f.to, text: f.text }
-        : { kind, method: f.method, path: f.path, ...(f.body.trim() ? { body: safeJson(f.body) } : {}) };
+  const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+  const iso = (local: string) => (local ? new Date(local).toISOString() : "");
+  const request = (() => {
+    switch (kind) {
+      case "email":
+        return { kind, to: f.to, subject: f.subject, text: f.text };
+      case "telegram_message":
+        return { kind, chat_id: f.to, text: f.text };
+      case "sms":
+        return { kind, to: f.to, text: f.text };
+      case "calendar_event":
+        return { kind, summary: f.subject, ...(f.text ? { description: f.text } : {}), start: iso(f.start), end: iso(f.end), attendees: list(f.to) };
+      case "linkedin_post":
+        return { kind, text: f.text };
+      case "payment_link":
+        return { kind, amount: Math.round(Number(f.amount) * 100), description: f.subject, ...(f.reference ? { reference_id: f.reference } : {}) };
+      default:
+        return { kind, method: f.method, path: f.path, ...(f.body.trim() ? { body: safeJson(f.body) } : {}) };
+    }
+  })();
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
     <Drawer open={open} onClose={onClose} title="Request a send">
       {kind === "website_request" ? (
@@ -163,9 +261,25 @@ function SendRequest({ brandId, provider, open, onClose, onDone }: { brandId: st
           <Field label="Path" value={f.path} onChange={(e) => setF({ ...f, path: e.target.value })} />
           <TextArea label="JSON body" rows={5} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         </>
+      ) : kind === "calendar_event" ? (
+        <>
+          <Field label="Title" value={f.subject} onChange={set("subject")} />
+          <Field label="Starts" type="datetime-local" value={f.start} onChange={set("start")} />
+          <Field label="Ends" type="datetime-local" value={f.end} onChange={set("end")} />
+          <Field label="Attendees (comma separated)" value={f.to} onChange={set("to")} />
+          <TextArea label="Description" rows={3} value={f.text} onChange={set("text")} />
+        </>
+      ) : kind === "payment_link" ? (
+        <>
+          <Field label="Amount" type="number" inputMode="decimal" value={f.amount} onChange={set("amount")} />
+          <Field label="Description" value={f.subject} onChange={set("subject")} />
+          <Field label="Reference" value={f.reference} onChange={set("reference")} />
+        </>
+      ) : kind === "linkedin_post" ? (
+        <TextArea label="Post" rows={6} value={f.text} onChange={set("text")} />
       ) : (
         <>
-          <Field label={kind === "email" ? "To" : "Chat id"} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
+          <Field label={kind === "email" ? "To" : kind === "sms" ? "To (+…)" : "Chat id"} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} />
           {kind === "email" && <Field label="Subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />}
           <TextArea label="Message" rows={5} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
         </>

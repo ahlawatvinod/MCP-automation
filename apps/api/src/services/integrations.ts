@@ -96,9 +96,9 @@ async function credentialFor(tx: Tx, deps: Deps, brandId: string, provider: Prov
 }
 
 /** Performs one real authenticated call for the provider. Never throws; returns what happened. */
-async function probe(deps: Deps, provider: Integration, m: Material, config: Record<string, unknown> | null): Promise<ProbeResult> {
+async function probe(deps: Deps, brandId: string, provider: Integration, m: Material, config: Record<string, unknown> | null): Promise<ProbeResult> {
   if (!m.secret) return { ok: false, detail: { error: "no_credential", message: `No credential stored for ${provider}` } };
-  if (isDirect(provider)) return probeDirect(deps.connectors, provider, m.secret, config, deps.now());
+  if (isDirect(provider)) return probeDirect(deps.connectors, provider, m.secret, config, deps.now(), { deps, brandId });
   try {
     switch (provider) {
       case "whatsapp":
@@ -145,7 +145,7 @@ export async function testIntegration(deps: Deps, brandId: string, provider: Int
     else if (deps.config.ANTHROPIC_API_KEY) Object.assign(material, { secret: deps.config.ANTHROPIC_API_KEY, environment: "live" as const, source: "platform:ANTHROPIC_API_KEY" });
   }
   const started = Date.now();
-  const r = await probe(deps, provider, material, config);
+  const r = await probe(deps, brandId, provider, material, config);
   const at = deps.now();
   const result = { ok: r.ok, at: at.toISOString(), duration_ms: Date.now() - started, credential_source: material.source, environment: material.environment, ...r.detail };
 

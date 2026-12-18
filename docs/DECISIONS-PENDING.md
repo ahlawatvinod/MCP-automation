@@ -40,6 +40,10 @@ Work on these items is built and waiting; nothing below was guessed or activated
 | 29 | Re-verify Graph API version (`v24.0`) and permission names against current Meta documentation before the first live test (developers.facebook.com is not reachable from the build environment) | sandbox only | docs/INTEGRATION-SETUP.md |
 | 30 | Test accounts for the direct connectors: an SMTP or Hostinger mailbox, a Telegram bot token and your own chat id, a webhook receiver URL, a website API key | built and offline-tested; Not configured until credentials are stored | docs/INTEGRATION-SETUP.md |
 | 31 | Custom webhook deliveries need no approval (they go to the brand's own system, once the URL passed a real test); email, Telegram and website requests do | kept; daily limit 1,000 per brand | `apps/api/src/services/direct-connectors.ts` |
+| 32 | Google Cloud OAuth client and LinkedIn app (owner's accounts), plus test accounts: a Google account with a test sheet and GA4 property, Razorpay and Stripe test keys, a Twilio trial | built and offline-tested; Not configured until set up | docs/INTEGRATION-SETUP.md |
+| 33 | Sheet rows and Drive files from workflows need no per-call approval (written to the brand's own Google account after a passed test); email, calendar, SMS, LinkedIn and payment links do | kept; daily limits 1,000 rows / 100 files | `apps/api/src/services/direct-connectors.ts` |
+| 34 | LinkedIn API version header and Google/LinkedIn endpoint details: written from the providers' published docs, which this build environment cannot reach; check `LINKEDIN_API_VERSION` (default `202611`) is still supported before the first live post | default kept | `apps/api/src/config.ts` |
+| 35 | Payment link limits: Razorpay 10,000 INR, Stripe 1,000 in the account currency per link by default | kept; change in Settings → Max amount | connector settings |
 
 ## Credentials needed for live verification (none are available in this build environment)
 

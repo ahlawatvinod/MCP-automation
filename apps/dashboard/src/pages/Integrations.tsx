@@ -1,12 +1,12 @@
 import { AlertTriangle, BookOpen, Clock3, FlaskConical, KeyRound, Link2, ListChecks, Plug, Plus, Rocket, SlidersHorizontal, Trash2, Unplug, Webhook, Workflow } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { b, del, get, post } from "../api.ts";
 import { can, useBrand, useSession } from "../session.tsx";
 import { ConnectorSettings, DIRECT } from "./DirectConnector.tsx";
-import { Button, Card, Chip, Confirm, Drawer, Empty, Field, IconButton, LoadState, Seg, Select, Status, fmtDate, useAction, useLoad } from "../ui.tsx";
+import { Button, Card, Chip, Confirm, Drawer, Empty, Field, IconButton, LoadState, Seg, Select, Status, fmtDate, useAction, useLoad, useToast } from "../ui.tsx";
 
-const CRED_PROVIDERS = ["whatsapp", "meta_app", "meta_marketing", "anthropic", "smtp", "hostinger_email", "telegram", "custom_webhook", "website_api", "custom"];
+const CRED_PROVIDERS = ["whatsapp", "meta_app", "meta_marketing", "anthropic", "smtp", "hostinger_email", "telegram", "custom_webhook", "website_api", "razorpay", "stripe", "sms", "custom"];
 const CHANNEL_KINDS = ["waba", "whatsapp_phone", "facebook_page", "instagram_account", "ad_account", "lead_form"];
 const WEBHOOK_TESTABLE = ["whatsapp", "meta_graph"];
 const STATES = ["not_configured", "pending", "connected", "verified", "expired", "error", "disabled"] as const;
@@ -49,6 +49,18 @@ export function IntegrationsPage() {
   const items = (center.data?.items ?? []).filter((i) => (view === "all" || (view === "available" ? i.implemented : !i.implemented)) && (!state || i.status === state));
   const open = center.data?.items.find((i) => i.key === detail);
   const reloadAll = () => (center.reload(), creds.reload(), chans.reload());
+  // Back from Google/LinkedIn sign-in (GET /oauth/connectors/callback redirects here).
+  const [params, setParams] = useSearchParams();
+  const toast = useToast();
+  useEffect(() => {
+    const ok = params.get("connected");
+    const err = params.get("oauth_error");
+    if (!ok && !err) return;
+    toast(ok ? `Account connected to ${ok}. Run a test to verify it.` : `Not connected: ${err}`, ok ? "ok" : "danger");
+    setParams({}, { replace: true });
+    if (ok) setSettings(ok);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="page">

@@ -140,10 +140,14 @@ export interface SupportAI {
 
 // --- Connectors without app review: webhooks, website APIs, SMTP, Telegram -------------------
 
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
 export interface HttpResult {
   status: number;
-  /** First 2 KB of the response body (text). */
+  /** Response body as text, at most 64 KB. */
   body: string;
+  /** Response headers, lower-case names (absent in fakes unless set). */
+  headers?: Record<string, string>;
 }
 
 export interface SmtpSettings {
@@ -167,7 +171,7 @@ export interface EmailMessage {
  * hosts that resolve to private addresses. Tests inject a recording fake.
  */
 export interface ConnectorGateway {
-  httpRequest(method: "GET" | "POST", url: string, headers: Record<string, string>, body?: string): Promise<HttpResult>;
+  httpRequest(method: HttpMethod, url: string, headers: Record<string, string>, body?: string): Promise<HttpResult>;
   /** Connects, upgrades to TLS and authenticates; sends nothing. */
   smtpVerify(s: SmtpSettings): Promise<{ ok: true }>;
   smtpSend(s: SmtpSettings, m: EmailMessage): Promise<{ messageId: string; accepted: number; rejected: number }>;

@@ -20,7 +20,7 @@ export interface ConnectorDef {
   auth: AuthKind;
   implemented: boolean;
   /** Integration key used by workflows and the integrations table (implemented only). */
-  integration?: "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "custom_webhook" | "website_api" | "smtp" | "hostinger_email" | "telegram";
+  integration?: "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "custom_webhook" | "website_api" | "smtp" | "hostinger_email" | "telegram" | "gmail" | "google_calendar" | "google_drive" | "google_sheets" | "google_analytics" | "linkedin" | "razorpay" | "stripe" | "sms";
   /** Permissions/scopes the platform needs, as the provider names them. */
   scopes: string[];
   /** The provider can push events to us. */
@@ -33,6 +33,12 @@ export interface ConnectorDef {
   needs: string[];
   /** Capabilities that are built and tested (implemented connectors only). */
   capabilities: string[];
+}
+
+type GoogleRow = [key: "gmail" | "google_calendar" | "google_drive" | "google_sheets" | "google_analytics", name: string, category: ConnectorCategory, docs: string, scopes: string[], sandbox: string, needs: string[], capabilities: string[]];
+/** Google connectors share one OAuth app; each connects its own grant with only its own scope. */
+function google(rows: GoogleRow[]): ConnectorDef[] {
+  return rows.map(([key, name, category, docs, scopes, sandbox, needs, capabilities]) => ({ key, name, category, auth: "oauth2", implemented: true, integration: key, scopes: ["openid", "email", ...scopes], webhooks: false, sandbox, docs, needs, capabilities }));
 }
 
 export const CONNECTORS: ConnectorDef[] = [
@@ -162,23 +168,77 @@ export const CONNECTORS: ConnectorDef[] = [
     needs: ["Bot token from @BotFather", "Test chat ids (send /start to the bot first)"],
     capabilities: ["Token check (getMe)", "Text messages (approval; sandbox: test chats only)", "Inbound updates via webhook with secret token (setWebhook needs approval)", "telegram.received workflow trigger", "Delivery log"],
   },
+  ...google([
+    ["gmail", "Gmail", "email", "https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send", ["https://www.googleapis.com/auth/gmail.send"], "Test = token refresh with gmail.send granted (that scope cannot read the mailbox); sandbox sends only to test recipients; each email needs approval", ["Google OAuth app (Setup)", "Connect the Google account", "Test recipients"], ["Send plain-text email from the connected account (approval; sandbox: test recipients only)", "Delivery log"]],
+    ["google_calendar", "Google Calendar", "productivity", "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert", ["https://www.googleapis.com/auth/calendar.events"], "Test = events.list on the calendar; events are created with sendUpdates=none; sandbox: test attendees only", ["Google OAuth app (Setup)", "Connect the Google account", "Calendar ID (default primary)"], ["Create events without invitation emails (approval)", "Delivery log with event links"]],
+    ["google_drive", "Google Drive", "productivity", "https://developers.google.com/workspace/drive/api/reference/rest/v3/files/create", ["https://www.googleapis.com/auth/drive.file"], "Test = files.list; drive.file reaches only files Mikxx creates", ["Google OAuth app (Setup)", "Connect the Google account"], ["Create text/CSV/JSON files (workflows; daily limit)", "Delivery log with file links"]],
+    ["google_sheets", "Google Sheets", "productivity", "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/append", ["https://www.googleapis.com/auth/spreadsheets"], "Test = spreadsheets.get on the configured sheet and tab", ["Google OAuth app (Setup)", "Connect the Google account", "Spreadsheet ID and tab name"], ["Append rows (workflows; daily limit)", "Delivery log"]],
+    ["google_analytics", "Google Analytics 4", "analytics", "https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport", ["https://www.googleapis.com/auth/analytics.readonly"], "Test = getMetadata on the property (read-only)", ["Google OAuth app (Setup)", "Connect the Google account", "GA4 property ID"], ["Run reports (metrics and dimensions, read-only)"]],
+  ]),
+  {
+    key: "linkedin",
+    name: "LinkedIn (member posts)",
+    category: "social",
+    auth: "oauth2",
+    implemented: true,
+    integration: "linkedin",
+    scopes: ["openid", "profile", "email", "w_member_social"],
+    webhooks: false,
+    sandbox: "Test = userinfo; no sandbox for posts: they need live activation (two-person approval) and one approval each",
+    docs: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api",
+    needs: ["LinkedIn app with Sign In with LinkedIn (OpenID Connect) and Share on LinkedIn (Setup)", "Connect the member account (tokens last 60 days)"],
+    capabilities: ["Text posts on the connected member's profile (approval; live only)", "Delivery log"],
+  },
+  {
+    key: "razorpay",
+    name: "Razorpay",
+    category: "payments",
+    auth: "basic",
+    implemented: true,
+    integration: "razorpay",
+    scopes: [],
+    webhooks: true,
+    sandbox: "Test = payments.list; sandbox uses rzp_test_ keys only; links are created with Razorpay notifications off",
+    docs: "https://razorpay.com/docs/api/payments/payment-links/create-standard/",
+    needs: ["Key ID (config) and key secret (credential)", "Webhook secret (credential label webhook) for payment events"],
+    capabilities: ["Payment links (approval; amount limit)", "Signed webhooks (X-Razorpay-Signature) → payment.event", "Delivery log with link URLs"],
+  },
+  {
+    key: "stripe",
+    name: "Stripe",
+    category: "payments",
+    auth: "api_key",
+    implemented: true,
+    integration: "stripe",
+    scopes: [],
+    webhooks: true,
+    sandbox: "Test = payment_links.list; sandbox uses sk_test_/rk_test_ keys only",
+    docs: "https://docs.stripe.com/api/payment-link/create",
+    needs: ["Secret or restricted key (prices and payment links write)", "Webhook signing secret (credential label webhook) for payment events"],
+    capabilities: ["Payment links via a one-off price (approval; amount limit; idempotent)", "Signed webhooks (Stripe-Signature) → payment.event", "Delivery log with link URLs"],
+  },
+  {
+    key: "sms",
+    name: "SMS (Twilio)",
+    category: "messaging",
+    auth: "basic",
+    implemented: true,
+    integration: "sms",
+    scopes: [],
+    webhooks: false,
+    sandbox: "Test = account fetch (must be active); sandbox sends only to test numbers; each SMS needs approval",
+    docs: "https://www.twilio.com/docs/messaging/api/message-resource",
+    needs: ["Account SID and sender number or messaging service (config)", "Auth token (credential)", "Test numbers (E.164)"],
+    capabilities: ["Text SMS (approval; sandbox: test numbers only)", "Delivery log"],
+  },
   ...(
     [
-      ["gmail", "Gmail", "email", "oauth2", "https://developers.google.com/gmail/api", ["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/gmail.readonly"], true],
-      ["google_calendar", "Google Calendar", "productivity", "oauth2", "https://developers.google.com/calendar/api", ["https://www.googleapis.com/auth/calendar.events"], true],
-      ["google_drive", "Google Drive", "productivity", "oauth2", "https://developers.google.com/drive/api", ["https://www.googleapis.com/auth/drive.file"], true],
-      ["google_sheets", "Google Sheets", "productivity", "oauth2", "https://developers.google.com/sheets/api", ["https://www.googleapis.com/auth/spreadsheets"], false],
-      ["linkedin", "LinkedIn", "social", "oauth2", "https://learn.microsoft.com/en-us/linkedin/", ["w_member_social", "r_organization_social", "w_organization_social"], true],
-      ["youtube", "YouTube Data API", "social", "oauth2", "https://developers.google.com/youtube/v3", ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"], true],
-      ["google_ads", "Google Ads", "advertising", "oauth2", "https://developers.google.com/google-ads/api/docs/start", ["https://www.googleapis.com/auth/adwords"], false],
-      ["google_analytics", "Google Analytics 4", "analytics", "oauth2", "https://developers.google.com/analytics/devguides/reporting/data/v1", ["https://www.googleapis.com/auth/analytics.readonly"], false],
-      ["razorpay", "Razorpay", "payments", "basic", "https://razorpay.com/docs/api/", [], true],
-      ["stripe", "Stripe", "payments", "api_key", "https://docs.stripe.com/api", [], true],
-      ["google_maps", "Google Maps Platform", "maps", "api_key", "https://developers.google.com/maps/documentation", [], false],
-      ["sms", "SMS provider (e.g. MSG91, Twilio)", "messaging", "api_key", "https://www.twilio.com/docs/messaging/api", [], true],
-      ["crm_api", "External CRM API", "crm", "oauth2", "", [], true],
+      ["youtube", "YouTube Data API", "social", "oauth2", "https://developers.google.com/youtube/v3", ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"], true, "Uploads from unverified API projects are locked private until Google audits the project"],
+      ["google_ads", "Google Ads", "advertising", "oauth2", "https://developers.google.com/google-ads/api/docs/start", ["https://www.googleapis.com/auth/adwords"], false, "Needs a Google Ads developer token (approval by Google) and a manager account"],
+      ["google_maps", "Google Maps Platform", "maps", "api_key", "https://developers.google.com/maps/documentation", [], false, "Billed per call; needs a billing account and a decision on which APIs to enable"],
+      ["crm_api", "External CRM API", "crm", "oauth2", "", [], true, "The owner has to choose which CRM"],
     ] as const
-  ).map(([key, name, category, auth, docs, scopes, webhooks]) => ({
+  ).map(([key, name, category, auth, docs, scopes, webhooks, why]) => ({
     key,
     name,
     category: category as ConnectorCategory,
@@ -188,7 +248,7 @@ export const CONNECTORS: ConnectorDef[] = [
     webhooks,
     sandbox: "—",
     docs,
-    needs: ["Implementation and a verified test before it can be connected"],
+    needs: [why],
     capabilities: [],
   })),
 ];

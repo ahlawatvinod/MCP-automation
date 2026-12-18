@@ -1,14 +1,20 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { actorOf, authorize } from "../auth.ts";
+import { actorOf, authorize, requireHuman } from "../auth.ts";
 import { one } from "../db.ts";
 import { BrandParams, doc, parse } from "../http.ts";
 import { registerExecutor } from "../services/approvals.ts";
 import { findCredentialByProvider, getIntegration } from "../services/credentials.ts";
+import { paymentSummary, runAnalyticsReport, verifyRazorpay, verifyStripe } from "../services/connector-apis.ts";
+import { finishOAuth, isOAuth, oauthApp, familyOf, redirectUri, startOAuth } from "../services/connector-oauth.ts";
+import { policyDenied } from "../errors.ts";
 import {
+  DriveFile,
   HOSTINGER_SMTP,
+  SEND_ACTION,
   SendRequest,
+  SheetAppend,
   WebhookDelivery,
   acceptInbound,
   assertDirect,
@@ -16,6 +22,7 @@ import {
   executeTelegramWebhook,
   listDeliveries,
   maskChat,
+  queueDataWrite,
   queueWebhookDelivery,
   readConfig,
   rejectInbound,
@@ -31,7 +38,7 @@ import {
  * endpoints (signed custom webhooks and Telegram updates). Tests and activation use the shared
  * /integrations/:provider/test and /activate routes.
  */
-for (const action of ["email.send", "telegram.send", "website.request"]) registerExecutor(action, (p, { tx, deps, approval }) => executeApprovedSend(tx, deps, approval, p));
+for (const action of new Set(Object.values(SEND_ACTION))) registerExecutor(action, (p, { tx, deps, approval }) => executeApprovedSend(tx, deps, approval, p));
 registerExecutor("telegram.set_webhook", (p, { tx, deps, approval }) => executeTelegramWebhook(tx, deps, approval, p));
 
 const ProviderParams = z.object({ brandId: z.string().uuid(), id: z.string().regex(/^[a-z_]{2,40}$/) });
@@ -41,6 +48,16 @@ const DeliveriesQuery = z.object({
   direction: z.enum(["outbound", "inbound"]).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
+const ReportBody = z
+  .object({
+    start_date: z.string().regex(/^(\d{4}-\d{2}-\d{2}|today|yesterday|\d{1,3}daysAgo)$/),
+    end_date: z.string().regex(/^(\d{4}-\d{2}-\d{2}|today|yesterday|\d{1,3}daysAgo)$/),
+    metrics: z.array(z.string().regex(/^[A-Za-z0-9_:]{1,60}$/)).min(1).max(10),
+    dimensions: z.array(z.string().regex(/^[A-Za-z0-9_:]{1,60}$/)).max(9).default([]),
+    limit: z.number().int().min(1).max(1000).default(100),
+  })
+  .strict();
+const CallbackQuery = z.object({ state: z.string().max(200).optional(), code: z.string().max(2000).optional(), error: z.string().max(200).optional() }).passthrough();
 const SendBody = z.object({ request: SendRequest, justification: z.string().max(2000).optional() }).strict();
 
 const INBOUND_LIMIT = { rateLimit: { max: 120, timeWindow: "1 minute" } };
@@ -61,7 +78,9 @@ export default async function directConnectorRoutes(app: FastifyInstance): Promi
         provider,
         config: (await readConfig(tx, provider)) ?? {},
         defaults: provider === "hostinger_email" ? HOSTINGER_SMTP : null,
-        inbound_url: provider === "custom_webhook" ? `${base}/hooks/custom/${brandId}` : provider === "telegram" ? `${base}/hooks/telegram/${brandId}` : null,
+        inbound_url: ["custom_webhook", "telegram", "razorpay", "stripe"].includes(provider) ? `${base}/hooks/${provider === "custom_webhook" ? "custom" : provider}/${brandId}` : null,
+        oauth: isOAuth(provider) ? { connected: Boolean(await one(tx, "SELECT 1 FROM credentials WHERE provider = $1 AND label = 'default'", [provider])), app_ready: Boolean(await oauthApp(deps, familyOf(provider))), redirect_uri: redirectUri(deps) } : null,
+        webhook_secret_configured: provider === "razorpay" || provider === "stripe" ? Boolean(await one(tx, "SELECT 1 FROM credentials WHERE provider = $1 AND label = 'webhook'", [provider])) : null,
         inbound_secret_configured: provider === "custom_webhook" ? Boolean(await one(tx, "SELECT 1 FROM credentials WHERE provider = 'custom_webhook' AND label = 'inbound'")) : null,
       }));
     });
@@ -95,6 +114,47 @@ export default async function directConnectorRoutes(app: FastifyInstance): Promi
       const { brandId } = parse(BrandParams, req.params);
       const p = authorize(req, brandId, "integrations.manage");
       return reply.status(202).send(await db.brand(brandId, (tx) => requestTelegramWebhook(tx, deps, brandId, p)));
+    });
+
+    s.post("/v1/brands/:brandId/connectors/:id/oauth/start", { schema: doc("integrations", "Start connecting a Google or LinkedIn account (returns the provider's sign-in URL; one use, 10 minutes)", { params: ProviderParams }) }, async (req) => {
+      const { brandId, id } = parse(ProviderParams, req.params);
+      if (!isOAuth(id)) throw policyDenied("not_oauth", `${id} does not connect with OAuth`);
+      authorize(req, brandId, "credentials.manage");
+      const user = requireHuman(req);
+      return startOAuth(deps, brandId, id, user.id);
+    });
+
+    s.post("/v1/brands/:brandId/connectors/google_sheets/append", { schema: doc("integrations", "Queue appending rows to the connected sheet (verified connector; daily limit; dry_run when transport is dry_run)", { params: BrandParams, body: SheetAppend }) }, async (req, reply) => {
+      const { brandId } = parse(BrandParams, req.params);
+      const data = parse(SheetAppend, req.body);
+      const a = actorOf(authorize(req, brandId, "workflows.run"));
+      return reply.status(202).send(await db.brand(brandId, (tx) => queueDataWrite(tx, deps, brandId, { provider: "google_sheets", data }, `${a.kind}:${a.id}`)));
+    });
+
+    s.post("/v1/brands/:brandId/connectors/google_drive/files", { schema: doc("integrations", "Queue creating a text file in the connected Drive (only files Mikxx creates are reachable)", { params: BrandParams, body: DriveFile }) }, async (req, reply) => {
+      const { brandId } = parse(BrandParams, req.params);
+      const data = parse(DriveFile, req.body);
+      const a = actorOf(authorize(req, brandId, "workflows.run"));
+      return reply.status(202).send(await db.brand(brandId, (tx) => queueDataWrite(tx, deps, brandId, { provider: "google_drive", data }, `${a.kind}:${a.id}`)));
+    });
+
+    s.post("/v1/brands/:brandId/connectors/google_analytics/report", { schema: doc("integrations", "Run a GA4 Data API report on the connected property (read-only)", { params: BrandParams, body: ReportBody }) }, async (req) => {
+      const { brandId } = parse(BrandParams, req.params);
+      const q = parse(ReportBody, req.body);
+      authorize(req, brandId, "analytics.read");
+      const m = await db.brand(brandId, async (tx) => {
+        const integ = await getIntegration(tx, "google_analytics");
+        if (integ.status !== "sandbox_verified" && integ.status !== "live_verified") throw policyDenied("integration_not_verified", "Google Analytics must pass a real test first");
+        if (integ.activation_state === "disabled") throw policyDenied("integration_disabled", "Google Analytics is switched off for this brand");
+        return { secret: await findCredentialByProvider(tx, deps, brandId, "google_analytics"), config: (await readConfig(tx, "google_analytics")) ?? {} };
+      });
+      if (!m.secret) throw policyDenied("no_credential", "Connect a Google account first");
+      try {
+        return await runAnalyticsReport({ deps, brandId }, m.secret, m.config, q);
+      } catch (e) {
+        const err = e as Error & { status?: number };
+        throw policyDenied("provider_error", (err.message ?? "Report failed").slice(0, 300), { http_status: err.status ?? null });
+      }
     });
 
     s.get("/v1/brands/:brandId/connectors/deliveries", { schema: doc("integrations", "Delivery log of the direct connectors (masked targets, no secrets or bodies)", { params: BrandParams, query: DeliveriesQuery }) }, async (req) => {
@@ -145,6 +205,54 @@ export default async function directConnectorRoutes(app: FastifyInstance): Promi
     });
     return reply.status(out.duplicate ? 200 : 202).send({ accepted: !out.duplicate, duplicate: out.duplicate, delivery_id: out.delivery_id });
   });
+
+  // OAuth callback for connector accounts (Google, LinkedIn). The state is single-use; the browser
+  // goes back to the dashboard with ?connected=<provider> or ?oauth_error=<code>.
+  app.get("/oauth/connectors/callback", { schema: { tags: ["oauth"], summary: "Return from Google/LinkedIn sign-in for a connector (stores the token encrypted)", security: [] }, config: INBOUND_LIMIT }, async (req, reply) => {
+    const q = parse(CallbackQuery, req.query);
+    const out = await finishOAuth(deps, { state: q.state, code: q.code, error: q.error }).catch(() => ({ provider: null, ok: false, error: "server_error" }));
+    const dash = (deps.config.DASHBOARD_URL ?? deps.config.PUBLIC_BASE_URL).replace(/\/$/, "");
+    const qs = out.ok ? `connected=${encodeURIComponent(String(out.provider))}` : `oauth_error=${encodeURIComponent(out.error ?? "error")}${out.provider ? `&provider=${encodeURIComponent(out.provider)}` : ""}`;
+    return reply.header("cache-control", "no-store").header("referrer-policy", "no-referrer").redirect(`${dash}/integrations?${qs}`, 303);
+  });
+
+  // Razorpay and Stripe payment webhooks, signed with the secret saved as the "webhook" credential.
+  for (const provider of ["razorpay", "stripe"] as const) {
+    app.post(`/hooks/${provider}/:brandId`, { schema: { tags: ["webhooks"], summary: `Signed ${provider === "razorpay" ? "Razorpay" : "Stripe"} webhook for a brand (starts workflows on payment.event)` }, config: INBOUND_LIMIT }, async (req, reply) => {
+      const { brandId } = parse(HookParams, req.params);
+      const refuse = (status: number, code: string, message: string) => reply.status(status).send({ error: { code, message } });
+      const ready = await db
+        .brand(brandId, async (tx) => {
+          const integ = await getIntegration(tx, provider);
+          const config = (await readConfig(tx, provider)) ?? {};
+          return { on: config.webhook_enabled === true && integ.activation_state !== "disabled", secret: await findCredentialByProvider(tx, deps, brandId, provider, "webhook") };
+        })
+        .catch(() => null);
+      if (!ready || !ready.on || !ready.secret) return refuse(404, "not_found", "No payment webhook here");
+      const raw = req.rawBody ?? Buffer.alloc(0);
+      const v =
+        provider === "razorpay"
+          ? verifyRazorpay(ready.secret, raw, str(req.headers["x-razorpay-signature"])) ? "ok" : str(req.headers["x-razorpay-signature"]) ? "bad" : "missing"
+          : verifyStripe(ready.secret, raw, str(req.headers["stripe-signature"]), deps.now());
+      if (v !== "ok") {
+        await rejectInbound(deps, brandId, provider, `signature_${v}`);
+        return refuse(401, `signature_${v}`, v === "stale" ? "Timestamp outside the 5-minute window" : "Invalid or missing signature");
+      }
+      const body = req.body as Record<string, unknown> | undefined;
+      if (!body || typeof body !== "object" || Array.isArray(body)) return refuse(400, "bad_body", "Body must be a JSON object");
+      const sum = paymentSummary(provider, body);
+      const eventId = (provider === "razorpay" ? str(req.headers["x-razorpay-event-id"]) : sum.id)?.slice(0, 100) || createHash("sha256").update(raw).digest("hex").slice(0, 32);
+      const out = await acceptInbound(deps, brandId, provider, {
+        externalId: eventId,
+        kind: "payment_event",
+        target: sum.object_id ?? "",
+        summary: { type: sum.type, object_id: sum.object_id, amount: sum.amount, currency: sum.currency, status: sum.status },
+        event: "payment.event",
+        payload: { provider, type: sum.type, object_id: sum.object_id, amount: sum.amount, currency: sum.currency, status: sum.status },
+      });
+      return reply.status(200).send({ accepted: !out.duplicate, duplicate: out.duplicate });
+    });
+  }
 
   // Telegram calls this after setWebhook; it echoes our secret in X-Telegram-Bot-Api-Secret-Token.
   app.post("/hooks/telegram/:brandId", { schema: { tags: ["webhooks"], summary: "Telegram bot updates for a brand (secret token required)" }, config: INBOUND_LIMIT }, async (req, reply) => {

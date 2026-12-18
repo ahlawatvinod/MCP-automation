@@ -15,6 +15,8 @@ export const PLATFORM_SECRET_KEYS = [
   "meta.system_user_token",
   "meta.webhook_verify_token",
   "anthropic.api_key",
+  "google.oauth_client_secret",
+  "linkedin.oauth_client_secret",
 ] as const;
 export type PlatformSecretKey = (typeof PLATFORM_SECRET_KEYS)[number];
 

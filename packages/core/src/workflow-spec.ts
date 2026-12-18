@@ -7,7 +7,7 @@
  * engine's ApiPort), which enforces consent, windows, templates, rate limits, budgets,
  * isolation and approvals.
  */
-export type IntegrationKey = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "custom_webhook" | "website_api" | "smtp" | "hostinger_email" | "telegram" | "internal";
+export type IntegrationKey = "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "custom_webhook" | "website_api" | "smtp" | "hostinger_email" | "telegram" | "gmail" | "google_calendar" | "google_drive" | "google_sheets" | "google_analytics" | "linkedin" | "razorpay" | "stripe" | "sms" | "internal";
 
 /** Honest status of the external integrations a workflow uses (never "complete" without a live test). */
 export type IntegrationTestStatus = "not_tested" | "contract_tested" | "sandbox_verified" | "live_verified";

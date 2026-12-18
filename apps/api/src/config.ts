@@ -34,6 +34,16 @@ const Env = z.object({
   DASHBOARD_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   OAUTH_EXTRA_REDIRECT_URIS: z.string().default(""),
 
+  // OAuth apps for connectors (Google, LinkedIn). The setup wizard's vault values win; these are
+  // fallbacks. Redirect URI to register with both: <PUBLIC_BASE_URL>/oauth/connectors/callback
+  GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional(),
+  LINKEDIN_CLIENT_ID: z.string().optional(),
+  LINKEDIN_CLIENT_SECRET: z.string().optional(),
+  // LinkedIn versioned REST API (YYYYMM). Versions are retired after about a year: check
+  // https://learn.microsoft.com/en-us/linkedin/marketing/versioning before going live.
+  LINKEDIN_API_VERSION: z.string().regex(/^\d{6}$/).default("202611"),
+
   // Delivery: when false, the dispatcher never calls Meta and records messages as dry_run.
   OUTBOUND_TRANSPORT: z.enum(["meta", "dry_run"]).default("dry_run"),
 

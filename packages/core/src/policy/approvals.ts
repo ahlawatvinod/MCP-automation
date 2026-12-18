@@ -55,6 +55,10 @@ export const ACTION_RULES: Record<string, ActionRule> = {
   "email.send": { category: "sensitive_action", risk: "high", approvals: 1, ttlHours: 24, description: "Send one email through the brand's SMTP connector (sandbox: test recipients only)" },
   "telegram.send": { category: "sensitive_action", risk: "high", approvals: 1, ttlHours: 24, description: "Send one Telegram message from the brand's bot (sandbox: test chats only)" },
   "website.request": { category: "publish", risk: "high", approvals: 1, ttlHours: 72, description: "Make one changing request (POST/PUT/PATCH/DELETE) to the brand's website API" },
+  "sms.send": { category: "sensitive_action", risk: "high", approvals: 1, ttlHours: 24, description: "Send one SMS through the brand's Twilio account (sandbox: test recipients only)" },
+  "calendar.create_event": { category: "sensitive_action", risk: "medium", approvals: 1, ttlHours: 72, description: "Create one Google Calendar event (no invitation emails; sandbox: test attendees only)" },
+  "linkedin.publish": { category: "publish", risk: "high", approvals: 1, ttlHours: 168, description: "Publish one post on the connected LinkedIn member profile (live activation only)" },
+  "payment_link.create": { category: "sensitive_action", risk: "high", approvals: 1, ttlHours: 72, description: "Create one Razorpay or Stripe payment link (sandbox: test keys only; the provider notifies no one)" },
   "telegram.set_webhook": { category: "integration_activation", risk: "medium", approvals: 1, ttlHours: 72, description: "Point the brand's Telegram bot updates at Mikxx (setWebhook)" },
   "ai.settings_update": { category: "admin_change", risk: "medium", approvals: 1, ttlHours: 72, description: "Raise a brand's AI spend: pricier model, higher effort or budget, re-enable AI" },
 };

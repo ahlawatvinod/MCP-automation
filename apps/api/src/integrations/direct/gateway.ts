@@ -2,7 +2,7 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import { request as httpsRequest } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 import nodemailer from "nodemailer";
-import type { ConnectorGateway, EmailMessage, HttpResult, SmtpSettings } from "../../deps.ts";
+import type { ConnectorGateway, EmailMessage, HttpMethod, HttpResult, SmtpSettings } from "../../deps.ts";
 
 /**
  * Real network calls for the direct connectors (custom webhooks, website APIs, SMTP, Telegram).
@@ -88,7 +88,6 @@ export interface DirectGatewayOptions {
 }
 
 const MAX_BODY = 64 * 1024;
-const KEEP_BODY = 2048;
 
 export class DirectConnectorGateway implements ConnectorGateway {
   private timeoutMs: number;
@@ -100,7 +99,7 @@ export class DirectConnectorGateway implements ConnectorGateway {
     this.telegramBase = (o.telegramBaseUrl ?? "https://api.telegram.org").replace(/\/$/, "");
   }
 
-  async httpRequest(method: "GET" | "POST", url: string, headers: Record<string, string>, body?: string): Promise<HttpResult> {
+  async httpRequest(method: HttpMethod, url: string, headers: Record<string, string>, body?: string): Promise<HttpResult> {
     const u = checkUrl(url);
     const target = await resolvePublic(u.hostname, this.resolve);
     // The connection uses the checked address; the hostname stays for SNI and certificate checks.
@@ -125,8 +124,9 @@ export class DirectConnectorGateway implements ConnectorGateway {
             if (size <= MAX_BODY) chunks.push(c);
             else res.destroy();
           });
-          res.on("close", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8").slice(0, KEEP_BODY) }));
-          res.on("error", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8").slice(0, KEEP_BODY) }));
+          const done = () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8").slice(0, MAX_BODY), headers: flat(res.headers) });
+          res.on("close", done);
+          res.on("error", done);
         },
       );
       req.on("timeout", () => req.destroy(new Error(`Timed out after ${this.timeoutMs} ms`)));
@@ -195,6 +195,12 @@ export class DirectConnectorGateway implements ConnectorGateway {
     if (r.status === 200 && parsed.ok === true) return parsed.result;
     throw new TelegramError(scrub(parsed.description ?? `HTTP ${r.status}`, [token]), r.status, parsed.error_code ?? null);
   }
+}
+
+function flat(h: Record<string, string | string[] | undefined>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(h)) if (v !== undefined && k !== "set-cookie") out[k] = Array.isArray(v) ? v.join(", ") : v;
+  return out;
 }
 
 export class TelegramError extends Error {

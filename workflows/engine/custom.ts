@@ -97,7 +97,10 @@ export function integrationsOf(d: CustomDefinition): string[] {
     if (/\/ads/.test(p)) out.add("meta_marketing");
     if (/draft-reply/.test(p)) out.add("anthropic");
     if (s.api === "webhookDeliver") out.add("custom_webhook");
-    if (s.api === "connectorSend" && s.params?.id && /^(smtp|hostinger_email|telegram|website_api)$/.test(s.params.id)) out.add(s.params.id);
+    if (s.api === "connectorSend" && s.params?.id && /^(smtp|hostinger_email|telegram|website_api|gmail|google_calendar|linkedin|razorpay|stripe|sms)$/.test(s.params.id)) out.add(s.params.id);
+    if (s.api === "sheetAppend") out.add("google_sheets");
+    if (s.api === "driveFile") out.add("google_drive");
+    if (s.api === "analyticsReport") out.add("google_analytics");
   }
   return [...out];
 }
