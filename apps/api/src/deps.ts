@@ -5,6 +5,7 @@ import type { Db } from "./db.ts";
  * Service contracts shared by routes, the worker and tests. Implementations:
  *  - MetaGateway: integrations/meta/gateway.ts (real Graph API over fetch)
  *  - SupportAI:   ai/claude.ts (Anthropic SDK, key per brand: services/ai-support.ts); ai/unavailable.ts
+ *  - ConnectorGateway: integrations/direct/gateway.ts (HTTPS, SMTP, Telegram Bot API)
  *  - JobQueue:    queues.ts (BullMQ on Redis); tests use an in-memory queue
  * Tests inject fakes through buildApp({ deps }).
  */
@@ -137,6 +138,43 @@ export interface SupportAI {
   generateSupportReply(input: SupportReplyInput, opts?: SupportCallOptions): Promise<SupportReply>;
 }
 
+// --- Connectors without app review: webhooks, website APIs, SMTP, Telegram -------------------
+
+export interface HttpResult {
+  status: number;
+  /** First 2 KB of the response body (text). */
+  body: string;
+}
+
+export interface SmtpSettings {
+  host: string;
+  port: number;
+  /** true: TLS from the start (port 465). false: STARTTLS is required (port 587). */
+  secure: boolean;
+  username: string;
+  password: string;
+}
+
+export interface EmailMessage {
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+}
+
+/**
+ * Network calls for the direct connectors. The real gateway refuses non-HTTPS URLs and
+ * hosts that resolve to private addresses. Tests inject a recording fake.
+ */
+export interface ConnectorGateway {
+  httpRequest(method: "GET" | "POST", url: string, headers: Record<string, string>, body?: string): Promise<HttpResult>;
+  /** Connects, upgrades to TLS and authenticates; sends nothing. */
+  smtpVerify(s: SmtpSettings): Promise<{ ok: true }>;
+  smtpSend(s: SmtpSettings, m: EmailMessage): Promise<{ messageId: string; accepted: number; rejected: number }>;
+  /** One Telegram Bot API method; returns `result` or throws with Telegram's description. */
+  telegram(token: string, method: string, params: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface JobQueue {
   enqueue(queue: QueueName, name: string, data: Record<string, unknown>, opts?: { delayMs?: number; jobId?: string }): Promise<void>;
   close(): Promise<void>;
@@ -149,6 +187,7 @@ export interface Deps {
   db: Db;
   meta: MetaGateway;
   ai: SupportAI;
+  connectors: ConnectorGateway;
   queue: JobQueue;
   masterKey: Buffer;
   now: () => Date;

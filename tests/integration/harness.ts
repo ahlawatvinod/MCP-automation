@@ -5,7 +5,7 @@ import { hashPassword } from "@mikxx/core";
 import { buildApp } from "../../apps/api/src/app.ts";
 import { loadConfig } from "../../apps/api/src/config.ts";
 import { Db } from "../../apps/api/src/db.ts";
-import type { Deps, MetaAdInsightRow, MetaAssetInfo, MetaGateway, MetaInsightPoint, MetaTokenInfo, SupportAI, SupportReply } from "../../apps/api/src/deps.ts";
+import type { ConnectorGateway, Deps, EmailMessage, HttpResult, SmtpSettings, MetaAdInsightRow, MetaAssetInfo, MetaGateway, MetaInsightPoint, MetaTokenInfo, SupportAI, SupportReply } from "../../apps/api/src/deps.ts";
 import { MemoryJobQueue } from "../../apps/api/src/queues.ts";
 
 export const OWNER_URL = process.env.TEST_DATABASE_OWNER_URL ?? "postgres://mikxx_owner:dev_owner_pw@localhost:5432/mikxx_test";
@@ -70,11 +70,43 @@ export class FakeAI implements SupportAI {
   }
 }
 
+/** Records every direct-connector call (HTTP, SMTP, Telegram). Never touches the network. */
+export class FakeConnectorGateway implements ConnectorGateway {
+  calls: { method: string; args: unknown[] }[] = [];
+  /** Next HTTP answers (default 200 "ok"). */
+  http: HttpResult[] = [];
+  failNext: Error | null = null;
+  telegramResults: Record<string, unknown> = { getMe: { id: 4242, is_bot: true, username: "mikxx_test_bot" }, setWebhook: true };
+  private n = 0;
+  private take<T>(method: string, args: unknown[], value: () => T): Promise<T> {
+    this.calls.push({ method, args });
+    if (this.failNext) {
+      const e = this.failNext;
+      this.failNext = null;
+      return Promise.reject(e);
+    }
+    return Promise.resolve(value());
+  }
+  httpRequest(method: "GET" | "POST", url: string, headers: Record<string, string>, body?: string) {
+    return this.take("httpRequest", [method, url, headers, body], () => this.http.shift() ?? { status: 200, body: "ok" });
+  }
+  smtpVerify(s: SmtpSettings) {
+    return this.take("smtpVerify", [s], () => ({ ok: true as const }));
+  }
+  smtpSend(s: SmtpSettings, m: EmailMessage) {
+    return this.take("smtpSend", [s, m], () => ({ messageId: `<fake${++this.n}@mikxx.test>`, accepted: 1, rejected: 0 }));
+  }
+  telegram(token: string, method: string, params: Record<string, unknown>) {
+    return this.take("telegram", [token, method, params], () => (method === "sendMessage" ? { message_id: ++this.n } : this.telegramResults[method]));
+  }
+}
+
 export interface Harness {
   app: FastifyInstance;
   deps: Deps;
   meta: FakeMetaGateway;
   ai: FakeAI;
+  connectors: FakeConnectorGateway;
   queue: MemoryJobQueue;
   owner: pg.Pool;
   clock: { now: Date };
@@ -96,15 +128,16 @@ export async function startHarness(env: Record<string, string> = {}): Promise<Ha
   const db = Db.connect(config.DATABASE_URL, 5);
   const meta = new FakeMetaGateway();
   const ai = new FakeAI();
+  const connectors = new FakeConnectorGateway();
   const queue = new MemoryJobQueue();
   const clock = { now: new Date() };
-  const deps: Deps = { config, db, meta, ai, queue, masterKey: Buffer.from(config.MIKXX_MASTER_KEY, "base64"), now: () => clock.now };
+  const deps: Deps = { config, db, meta, ai, connectors, queue, masterKey: Buffer.from(config.MIKXX_MASTER_KEY, "base64"), now: () => clock.now };
   const app = await buildApp({ deps });
   await app.ready();
   const owner = new pg.Pool({ connectionString: OWNER_URL, max: 2 });
   await resetDb(owner);
   return {
-    app, deps, meta, ai, queue, owner, clock,
+    app, deps, meta, ai, connectors, queue, owner, clock,
     async close() {
       await app.close();
       await db.close();

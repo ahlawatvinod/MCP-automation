@@ -6,6 +6,7 @@ import { processWebhookEvent } from "../../api/src/services/inbound.ts";
 import { updateDocument, getDocumentContent } from "../../api/src/services/kb.ts";
 import { DeliveryBackoff, deliverMessage } from "../../api/src/services/messaging.ts";
 import { processPublishJob } from "../../api/src/services/social.ts";
+import { processConnectorDelivery } from "../../api/src/services/direct-connectors.ts";
 import { runScheduledMetaSync } from "../../api/src/services/meta-sync.ts";
 import type { BrandRateLimiter } from "./rate-limit.ts";
 
@@ -55,6 +56,8 @@ export function makeProcessors(deps: Deps, limiter: BrandRateLimiter, engine?: E
     },
     outbound: async (job) => {
       const brandId = str(job.data.brandId, "brandId");
+      // Direct connectors (email, Telegram, webhooks, website API): one delivery row per job.
+      if (job.name === "connector") return processConnectorDelivery(deps, brandId, str(job.data.deliveryId, "deliveryId"));
       const messageId = str(job.data.messageId, "messageId");
       const rate = await brandSendRate(deps, brandId);
       const slot = await limiter.take(brandId, rate);

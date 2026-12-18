@@ -26,7 +26,12 @@ queue and `workflow_runs` table as catalog workflows.
 }
 ```
 
-- Triggers: `manual`, `cron` (UTC, 5 fields), `event` (one of the engine's event names).
+- Triggers: `manual`, `cron` (UTC, 5 fields), `event` (one of the engine's event names,
+  including `webhook.received` and `telegram.received` from the brand's own systems).
+- Connector steps: `{"type": "call", "api": "connectorSend", "params": {"id": "smtp"}, "body":
+  {"request": {"kind": "email", "to": "…", "subject": "…", "text": "…"}}}` requests one send
+  (always an approval); `{"type": "call", "api": "webhookDeliver", "body": {"event": "lead.won",
+  "data": {…}}}` queues one signed webhook delivery.
 - Steps (max 50): `call` an allowlisted Mikxx API endpoint, `sub` a catalog sub-workflow,
   `wait` (1 s to 30 days), `approval` (pauses the run until a person approves), `set` a
   variable, `stop`. Any step but `approval` may have a `when` condition.

@@ -96,13 +96,15 @@ export function integrationsOf(d: CustomDefinition): string[] {
     if (/\/social/.test(p)) out.add("meta_graph");
     if (/\/ads/.test(p)) out.add("meta_marketing");
     if (/draft-reply/.test(p)) out.add("anthropic");
+    if (s.api === "webhookDeliver") out.add("custom_webhook");
+    if (s.api === "connectorSend" && s.params?.id && /^(smtp|hostinger_email|telegram|website_api)$/.test(s.params.id)) out.add(s.params.id);
   }
   return [...out];
 }
 
 /** Steps that can reach people or money only after a human approval (shown as warnings). */
 export function sensitiveSteps(d: CustomDefinition): string[] {
-  const sensitive: ApiKey[] = ["messageSend", "conversationReply", "campaignRequestLaunch", "socialRequestPublish", "adsRequestCreate", "adsRequestActivate", "adsRequestBudget", "templateSubmit"];
+  const sensitive: ApiKey[] = ["messageSend", "conversationReply", "campaignRequestLaunch", "socialRequestPublish", "adsRequestCreate", "adsRequestActivate", "adsRequestBudget", "templateSubmit", "connectorSend"];
   return d.steps.flatMap((s, i) => (s.type === "call" && sensitive.includes(s.api) ? [`step ${i + 1}: ${s.api}`] : []));
 }
 

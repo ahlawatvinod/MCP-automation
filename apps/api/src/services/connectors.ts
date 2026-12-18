@@ -20,7 +20,7 @@ export interface ConnectorDef {
   auth: AuthKind;
   implemented: boolean;
   /** Integration key used by workflows and the integrations table (implemented only). */
-  integration?: "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic";
+  integration?: "whatsapp" | "meta_graph" | "meta_marketing" | "anthropic" | "custom_webhook" | "website_api" | "smtp" | "hostinger_email" | "telegram";
   /** Permissions/scopes the platform needs, as the provider names them. */
   scopes: string[];
   /** The provider can push events to us. */
@@ -92,15 +92,82 @@ export const CONNECTORS: ConnectorDef[] = [
     needs: ["Anthropic API key (brand or platform)", "Monthly AI budget"],
     capabilities: ["Structured support replies with knowledge base", "Usage and budget tracking"],
   },
+  {
+    key: "custom_webhook",
+    name: "Custom webhook (outbound/inbound, HMAC-signed)",
+    category: "web",
+    auth: "hmac_webhook",
+    implemented: true,
+    integration: "custom_webhook",
+    scopes: [],
+    webhooks: true,
+    sandbox: "Test = one signed ping to your URL; deliveries are dry_run while transport is dry_run; daily limit",
+    docs: "/docs/INTEGRATION-SETUP.md#custom-webhooks",
+    needs: ["HTTPS endpoint URL (outbound)", "Signing secret, 16+ characters (credential label default)", "Inbound secret (credential label inbound) to accept signed deliveries"],
+    capabilities: ["Signed outbound deliveries (X-Mikxx-Signature, timestamp, delivery id)", "Signed inbound deliveries start workflows (webhook.received)", "Replay protection and 5-minute timestamp window", "Delivery log", "Private and loopback addresses refused"],
+  },
+  {
+    key: "website_api",
+    name: "Website API (Mikxx-managed sites)",
+    category: "web",
+    auth: "api_key",
+    implemented: true,
+    integration: "website_api",
+    scopes: [],
+    webhooks: false,
+    sandbox: "Test = GET on the health path; every changing request needs approval and an allowed path",
+    docs: "/docs/INTEGRATION-SETUP.md#website-api",
+    needs: ["Site base URL (https)", "API key (sent as Bearer or X-API-Key)", "Health path", "Allowed paths for changing requests"],
+    capabilities: ["Health check", "POST/PUT/PATCH/DELETE to allowed paths (approval)", "Delivery log"],
+  },
+  {
+    key: "smtp",
+    name: "SMTP email",
+    category: "email",
+    auth: "smtp",
+    implemented: true,
+    integration: "smtp",
+    scopes: [],
+    webhooks: false,
+    sandbox: "Test = connect, TLS and login (sends nothing); sandbox sends only to test recipients; each email needs approval",
+    docs: "https://datatracker.ietf.org/doc/html/rfc5321",
+    needs: ["SMTP host and port (465 TLS or 587 STARTTLS)", "Username and password", "Sender address", "Test recipients"],
+    capabilities: ["Login check without sending", "Plain-text email (approval; sandbox: test recipients only)", "Delivery log"],
+  },
+  {
+    key: "hostinger_email",
+    name: "Hostinger Email (SMTP)",
+    category: "email",
+    auth: "smtp",
+    implemented: true,
+    integration: "hostinger_email",
+    scopes: [],
+    webhooks: false,
+    sandbox: "Preset smtp.hostinger.com:465 (TLS); test = login only; sandbox sends only to test recipients",
+    docs: "https://support.hostinger.com/en/collections/1742665-email",
+    needs: ["Mailbox address (username)", "Mailbox password", "Sender address", "Test recipients"],
+    capabilities: ["Login check without sending", "Plain-text email (approval; sandbox: test recipients only)", "Delivery log"],
+  },
+  {
+    key: "telegram",
+    name: "Telegram Bot API",
+    category: "messaging",
+    auth: "bot_token",
+    implemented: true,
+    integration: "telegram",
+    scopes: [],
+    webhooks: true,
+    sandbox: "Test = getMe; sandbox sends only to test chats; each message needs approval",
+    docs: "https://core.telegram.org/bots/api",
+    needs: ["Bot token from @BotFather", "Test chat ids (send /start to the bot first)"],
+    capabilities: ["Token check (getMe)", "Text messages (approval; sandbox: test chats only)", "Inbound updates via webhook with secret token (setWebhook needs approval)", "telegram.received workflow trigger", "Delivery log"],
+  },
   ...(
     [
       ["gmail", "Gmail", "email", "oauth2", "https://developers.google.com/gmail/api", ["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/gmail.readonly"], true],
       ["google_calendar", "Google Calendar", "productivity", "oauth2", "https://developers.google.com/calendar/api", ["https://www.googleapis.com/auth/calendar.events"], true],
       ["google_drive", "Google Drive", "productivity", "oauth2", "https://developers.google.com/drive/api", ["https://www.googleapis.com/auth/drive.file"], true],
       ["google_sheets", "Google Sheets", "productivity", "oauth2", "https://developers.google.com/sheets/api", ["https://www.googleapis.com/auth/spreadsheets"], false],
-      ["smtp", "SMTP email", "email", "smtp", "https://datatracker.ietf.org/doc/html/rfc5321", [], false],
-      ["hostinger_email", "Hostinger Email (SMTP/IMAP)", "email", "smtp", "https://support.hostinger.com/en/collections/1742665-email", [], false],
-      ["telegram", "Telegram Bot API", "messaging", "bot_token", "https://core.telegram.org/bots/api", [], true],
       ["linkedin", "LinkedIn", "social", "oauth2", "https://learn.microsoft.com/en-us/linkedin/", ["w_member_social", "r_organization_social", "w_organization_social"], true],
       ["youtube", "YouTube Data API", "social", "oauth2", "https://developers.google.com/youtube/v3", ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"], true],
       ["google_ads", "Google Ads", "advertising", "oauth2", "https://developers.google.com/google-ads/api/docs/start", ["https://www.googleapis.com/auth/adwords"], false],
@@ -110,8 +177,6 @@ export const CONNECTORS: ConnectorDef[] = [
       ["google_maps", "Google Maps Platform", "maps", "api_key", "https://developers.google.com/maps/documentation", [], false],
       ["sms", "SMS provider (e.g. MSG91, Twilio)", "messaging", "api_key", "https://www.twilio.com/docs/messaging/api", [], true],
       ["crm_api", "External CRM API", "crm", "oauth2", "", [], true],
-      ["website_api", "Website API (Mikxx-managed sites)", "web", "api_key", "", [], true],
-      ["custom_webhook", "Custom webhook (outbound/inbound, HMAC-signed)", "web", "hmac_webhook", "", [], true],
     ] as const
   ).map(([key, name, category, auth, docs, scopes, webhooks]) => ({
     key,

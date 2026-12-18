@@ -1,11 +1,12 @@
-import { AlertTriangle, BookOpen, Clock3, FlaskConical, KeyRound, Link2, ListChecks, Plug, Plus, Rocket, Trash2, Unplug, Webhook, Workflow } from "lucide-react";
+import { AlertTriangle, BookOpen, Clock3, FlaskConical, KeyRound, Link2, ListChecks, Plug, Plus, Rocket, SlidersHorizontal, Trash2, Unplug, Webhook, Workflow } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { b, del, get, post } from "../api.ts";
 import { can, useBrand, useSession } from "../session.tsx";
+import { ConnectorSettings, DIRECT } from "./DirectConnector.tsx";
 import { Button, Card, Chip, Confirm, Drawer, Empty, Field, IconButton, LoadState, Seg, Select, Status, fmtDate, useAction, useLoad } from "../ui.tsx";
 
-const CRED_PROVIDERS = ["whatsapp", "meta_app", "meta_marketing", "anthropic", "smtp", "custom"];
+const CRED_PROVIDERS = ["whatsapp", "meta_app", "meta_marketing", "anthropic", "smtp", "hostinger_email", "telegram", "custom_webhook", "website_api", "custom"];
 const CHANNEL_KINDS = ["waba", "whatsapp_phone", "facebook_page", "instagram_account", "ad_account", "lead_form"];
 const WEBHOOK_TESTABLE = ["whatsapp", "meta_graph"];
 const STATES = ["not_configured", "pending", "connected", "verified", "expired", "error", "disabled"] as const;
@@ -41,6 +42,7 @@ export function IntegrationsPage() {
   const [hookResult, setHookResult] = useState<any>(null);
   const [addCred, setAddCred] = useState(false);
   const [addChan, setAddChan] = useState(false);
+  const [settings, setSettings] = useState<string | null>(null);
   const center = useLoad(brandId ? () => get<Center>(b(brandId, "/integration-center")) : null, [brandId]);
   const creds = useLoad(admin ? () => get<{ items: any[] }>(b(brandId, "/credentials")) : null, [brandId, admin]);
   const chans = useLoad(() => get<{ items: any[] }>(b(brandId, "/channels")), [brandId]);
@@ -117,6 +119,7 @@ export function IntegrationsPage() {
                     <IconButton icon={BookOpen} label="Details" onClick={() => setDetail(i.key)} />
                     {admin && (
                       <>
+                        {DIRECT.includes(i.key) && <IconButton icon={SlidersHorizontal} label="Settings" onClick={() => setSettings(i.key)} />}
                         <IconButton icon={FlaskConical} label="Run real test" disabled={busy || !i.credentials.length} onClick={async () => (await run(() => post(b(brandId, `/integrations/${i.key}/test`)), "Test finished")) && center.reload()} />
                         {WEBHOOK_TESTABLE.includes(i.key) && (
                           <IconButton icon={Webhook} label="Webhook self-test" disabled={busy} onClick={async () => setHookResult(await run(() => post(b(brandId, `/integrations/${i.key}/webhook-test`)), "Self-test finished"))} />
@@ -229,6 +232,7 @@ export function IntegrationsPage() {
           if (await run(() => post(b(brandId, `/integrations/${k}/disconnect`)), "Disconnected")) reloadAll();
         }}
       />
+      <ConnectorSettings brandId={brandId} provider={settings} name={center.data?.items.find((i) => i.key === settings)?.name ?? ""} onClose={() => setSettings(null)} onSaved={center.reload} />
       <AddCredential brandId={brandId} open={addCred} onClose={() => setAddCred(false)} onDone={reloadAll} />
       <AddChannel brandId={brandId} creds={creds.data?.items ?? []} open={addChan} onClose={() => setAddChan(false)} onDone={reloadAll} />
     </div>
@@ -303,12 +307,13 @@ function ConnectorDetail({ c }: { c: any }) {
                 <>
                   <span className="mono">{c.webhooks.callback_url}</span>
                   <div className="row" style={{ gap: 6 }}>
-                    <Chip tone={c.webhooks.verify_token_configured ? "ok" : "warn"}>verify token</Chip>
+                    {"inbound_enabled" in c.webhooks && <Chip tone={c.webhooks.inbound_enabled ? "ok" : undefined}>{c.webhooks.inbound_enabled ? "inbound on" : "inbound off"}</Chip>}
+                    {"verify_token_configured" in c.webhooks && <Chip tone={c.webhooks.verify_token_configured ? "ok" : "warn"}>verify token</Chip>}
                     <Chip tone={c.webhooks.signature_secret_configured ? "ok" : "warn"}>signature secret</Chip>
-                    <Chip>24h: {c.webhooks.events_24h}</Chip>
+                    {"events_24h" in c.webhooks && <Chip>24h: {c.webhooks.events_24h}</Chip>}
                     {c.webhooks.failed_24h > 0 && <Chip tone="danger">failed {c.webhooks.failed_24h}</Chip>}
                   </div>
-                  <span className="faint">Last event {fmtDate(c.webhooks.last_event_at)}</span>
+                  {"last_event_at" in c.webhooks && <span className="faint">Last event {fmtDate(c.webhooks.last_event_at)}</span>}
                 </>
               ) : (
                 <span className="faint">{c.webhooks.note}</span>
@@ -345,7 +350,7 @@ function ConnectorDetail({ c }: { c: any }) {
           </Card>
         </>
       )}
-      {c.docs && (
+      {c.docs && c.docs.startsWith("http") && (
         <a href={c.docs} target="_blank" rel="noreferrer" className="btn">
           <BookOpen size={16} aria-hidden />
           Provider docs

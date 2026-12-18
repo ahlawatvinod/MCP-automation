@@ -6,6 +6,7 @@ import { audit, many, one, type Tx } from "../db.ts";
 import { BrandParams, doc, parse } from "../http.ts";
 import { CONNECTORS, centerStatus } from "../services/connectors.ts";
 import { assertProvider } from "../services/integrations.ts";
+import { deliveryUsage, isDirect } from "../services/direct-connectors.ts";
 import { webhookSecrets } from "../services/setup-items/meta-secrets.ts";
 import { integrationsOf } from "../../../../workflows/engine/custom.ts";
 import { ALL_TOOLS } from "../../../mcp/src/tools/index.ts";
@@ -21,7 +22,9 @@ const CHANNEL_KINDS: Record<string, string[]> = {
   anthropic: [],
 };
 
+
 async function usageFor(tx: Tx, provider: string): Promise<Record<string, unknown>> {
+  if (isDirect(provider)) return deliveryUsage(tx, provider);
   switch (provider) {
     case "whatsapp":
       return (await one(
@@ -136,7 +139,9 @@ export default async function integrationCenterRoutes(app: FastifyInstance): Pro
             scopes: { required: c.scopes, granted, missing, checked: granted.length > 0 },
             token: { expires_at: tokenExpiresAt, days_left: daysLeft, alert: daysLeft !== null && daysLeft <= EXPIRY_ALERT_DAYS },
             webhooks: c.webhooks
-              ? c.integration && c.integration !== "anthropic" && c.integration !== "meta_marketing"
+              ? key === "custom_webhook" || key === "telegram"
+                ? { callback_url: `${deps.config.PUBLIC_BASE_URL.replace(/\/$/, "")}/hooks/${key === "telegram" ? "telegram" : "custom"}/${brandId}`, signature_secret_configured: key === "telegram" ? true : myCreds.some((x) => x.label === "inbound"), inbound_enabled: (row as { config?: Record<string, unknown> } | undefined)?.config?.inbound_enabled === true }
+                : c.integration && c.integration !== "anthropic" && c.integration !== "meta_marketing"
                 ? { callback_url: `${deps.config.PUBLIC_BASE_URL}/webhooks/meta`, verify_token_configured: Boolean(secrets.verifyToken), signature_secret_configured: Boolean(secrets.appSecret), last_event_at: hooks?.last_at ?? null, events_24h: hooks?.n24 ?? 0, failed_24h: hooks?.failed24 ?? 0 }
                 : { callback_url: null, note: "Webhooks will be configured when this connector is implemented" }
               : null,

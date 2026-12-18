@@ -44,6 +44,11 @@ Simulated tests in the repository use offline fakes and never change these statu
 | Meta Graph (Pages, Instagram) | Page id(s), Instagram professional account id(s), system-user token with page and Instagram scopes | Credentials (`meta_app`), Channels (`facebook_page`, `instagram_account`, `lead_form`) | Every publish needs an approval; nothing is published during staging |
 | Meta Marketing API | Ad account id (`act_…`), system-user token with ads scopes, spend caps | Credentials (`meta_marketing`), Channels (`ad_account`), Ads → Budget | Caps are 0 by default so no spend is possible; campaigns are created paused; activation and budget changes need superadmin approval |
 | Claude (Anthropic API) | API key from the Anthropic Console | Credentials (`anthropic`) or the platform `ANTHROPIC_API_KEY` | Drafts replies only; usage and cost are tracked per brand with a monthly budget |
+| Custom webhook | HTTPS endpoint URL; a signing secret (16+ characters); optionally a second secret for inbound deliveries | Credentials (`custom_webhook`, label `default`; label `inbound` for inbound), card → Settings | Test = one signed `mikxx.ping` to your URL. Deliveries are `dry_run` while transport is `dry_run`; daily limit (default 1,000) |
+| Website API | Site base URL (https), API key, health path, allowed paths | Credentials (`website_api`), card → Settings | Test = `GET` on the health path. Every changing request needs approval and must match an allowed path |
+| SMTP email | Host, port (465 TLS or 587 STARTTLS), username, password, sender address, test recipients | Credentials (`smtp`, the password), card → Settings | Test = connect, TLS and login; **sends nothing**. Each email needs approval; sandbox sends only to test recipients |
+| Hostinger Email | Mailbox address and password, sender address, test recipients | Credentials (`hostinger_email`), card → Settings | Preset `smtp.hostinger.com:465` (TLS), as Hostinger publishes it; otherwise as SMTP |
+| Telegram Bot API | Bot token from @BotFather; test chat ids (send `/start` to the bot, then read the id) | Credentials (`telegram`), card → Settings | Test = `getMe`. Each message needs approval; sandbox sends only to test chats. Webhook registration (`setWebhook`) needs approval |
 
 Webhook callback URL (WhatsApp and Meta), shown on the card:
 `https://automation-staging.mikxx.com/webhooks/meta` (staging) — set it in the Meta App
@@ -55,11 +60,61 @@ Graph API version: `META_GRAPH_VERSION` (default `v24.0`). Check the version and
 names against Meta's current documentation before the first live test: the build environment
 cannot reach developers.facebook.com, so they were not re-verified in this release.
 
+### Direct connectors (custom webhook, website API, SMTP, Hostinger Email, Telegram)
+
+These need no Meta or Google app review. Steps for each, in the dashboard (**Integrations**):
+
+1. **Credentials → +**: store the secret (password, token, API key or signing secret) under the
+   connector's provider name. Only a fingerprint is shown afterwards.
+2. Card → **Settings** (sliders icon): enter the non-secret settings and **Save**. Changing the
+   destination (host, URL, username) after a passed test resets the card to *Pending* until it
+   is tested again.
+3. Card → **Run real test** (flask): one real call, recorded as it happened. Only a passed test
+   makes the card *Connected*.
+4. Card → **Activate sandbox** (rocket), then Settings → **Request a send** (paper plane) to a
+   test recipient. Someone other than the requester approves it in **Approvals**; the worker
+   sends it, or records `dry_run` while the platform transport is `dry_run`.
+5. Going live is the usual two-person `integration.activate_live` approval.
+
+Every outbound action and every inbound delivery is one row in the delivery log (Settings →
+Deliveries; `GET /v1/brands/{id}/connectors/deliveries`), with a masked recipient and no body
+or secret. Destinations must be `https://` and resolve to public addresses: loopback, private,
+link-local (cloud metadata) and other reserved ranges are refused, and redirects are not
+followed.
+
+#### Custom webhooks
+
+Outbound deliveries (from a workflow step `webhookDeliver`, or `POST …/connectors/custom_webhook/deliver`
+with `{event, data}`) are `POST` requests with a JSON body `{id, type, brand_id, created_at, data}` and:
+
+| Header | Value |
+|---|---|
+| `X-Mikxx-Event` | the event name |
+| `X-Mikxx-Delivery` | the delivery id (use it to ignore repeats) |
+| `X-Mikxx-Timestamp` | Unix seconds |
+| `X-Mikxx-Signature` | `sha256=` + hex HMAC-SHA256 of `<timestamp>.<raw body>` with the signing secret |
+
+To verify on your side: recompute the HMAC over the exact bytes received, compare in constant
+time, and refuse timestamps more than 5 minutes old.
+
+Inbound: switch on *Accept signed inbound deliveries*, store a second credential with label
+`inbound`, and send `POST /hooks/custom/{brandId}` with the same three headers (signed with the
+inbound secret) and a JSON object body (`{"event": "order.paid", "data": {…}}`, at most 16 KB of
+data). Each delivery id is accepted once (repeats answer `duplicate`) and starts custom workflows
+triggered by `webhook.received` with `{delivery_id, event, data}`.
+
+#### Telegram
+
+Settings → *Accept updates*, then **Request webhook registration**. Once someone approves it, the
+worker calls `setWebhook` with `https://<api host>/hooks/telegram/{brandId}` and a per-brand
+secret token; updates without that token are refused. Each update id is accepted once and
+starts workflows triggered by `telegram.received` with `{delivery_id, update_id, chat_id,
+from_username, text}`.
+
 ## Connectors registered but not built (status: Pending)
 
 Gmail, Google Calendar, Google Drive, Google Sheets, Google Ads, Google Analytics, Google Maps,
-YouTube, SMTP, Hostinger Email, Telegram, LinkedIn, Razorpay, Stripe, SMS, CRM APIs, website
-APIs and custom webhooks. They appear in the integration center as **Pending** with what they
+YouTube, LinkedIn, Razorpay, Stripe, SMS and CRM APIs. They appear in the integration center as **Pending** with what they
 will need, so dependent planning is visible, but nothing can be connected and no workflow can
 call them. Each one becomes available only after it is implemented and passes a real test
 against a sandbox or test account (`GET /v1/connectors` lists the registry).
@@ -73,9 +128,13 @@ against a sandbox or test account (`GET /v1/connectors` lists the registry).
 | Enabling a custom workflow (MCP, brand admins) | another person (`custom_workflow.enable`) |
 | A custom workflow's own approval step | `workflow.step_approval` |
 | Changing a member's role | another admin (`brand.member_role`), or the superadmin directly |
+| One email, Telegram message or changing website request | another person (`email.send`, `telegram.send`, `website.request`) |
+| Registering the Telegram webhook | another person (`telegram.set_webhook`) |
 
 ## Checks blocked until credentials exist
 
-Real provider tests for WhatsApp, Meta Graph, Marketing API and Claude cannot run until the
-owner stores the credentials above for a brand. Until then those cards stay **Not configured**
+Real provider tests for WhatsApp, Meta Graph, Marketing API, Claude, and the five direct
+connectors cannot run until the owner stores the credentials above for a brand. The direct
+connectors were tested offline (a recording gateway) and their network guard was unit-tested;
+none has made a real call yet, so none is marked connected or verified. Until then those cards stay **Not configured**
 and the readiness report lists them as blocked, not failed.

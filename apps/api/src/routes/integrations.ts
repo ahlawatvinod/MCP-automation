@@ -11,7 +11,7 @@ import { connectOrRequest } from "../services/setup-items/channels.ts";
 import { activate, assertProvider, listIntegrations, markConfigured, onActivateLiveApproved, testIntegration } from "../services/integrations.ts";
 
 const NewCredential = z.object({
-  provider: z.enum(["meta_app", "whatsapp", "meta_marketing", "anthropic", "smtp", "custom"]),
+  provider: z.enum(["meta_app", "whatsapp", "meta_marketing", "anthropic", "smtp", "custom", "custom_webhook", "website_api", "hostinger_email", "telegram"]),
   label: z.string().regex(/^[a-z0-9_-]{1,40}$/).default("default"),
   secret: z.string().min(8).max(8192),
   environment: z.enum(["sandbox", "live"]),

@@ -101,9 +101,11 @@ Finally add the connector in Claude: **Settings → Connectors → Add custom co
 
 1. Coolify → the staging application (not `comms-mcp`, not any other app) → **Redeploy**.
    It pulls the newest commit of `main`, rebuilds, and the `migrate` service applies new
-   database migrations before the API starts (this release adds `0012_custom_workflows`).
-2. Open `https://automation-staging.mikxx.com` → **Workflows**: 136 catalog workflows, no custom
-   ones yet; **Integrations**: 4 built connectors *Not configured*, 18 *Pending*.
+   database migrations before the API starts (the latest release adds `0013_direct_connectors`).
+2. Open `https://automation-staging.mikxx.com` → **Workflows**: 136 catalog workflows;
+   **Integrations**: 9 built connectors *Not configured* (WhatsApp, Meta Graph, Marketing API,
+   Claude, custom webhook, website API, SMTP, Hostinger Email, Telegram), 13 *Pending*.
+   `/docs/openapi.json` lists 143 paths.
 3. Re-run §5. Expect **49/49** and **18/18**.
 
 Nothing in a redeploy enables live sending, publishing or ad spend: those stay behind live mode

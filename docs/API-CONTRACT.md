@@ -114,6 +114,14 @@ Conventions
 | GET | /v1/brands/{brandId}/integration-center | brand.read | status per connector: not_configured, pending, connected, verified, expired, error, disabled |
 | POST | /v1/brands/{brandId}/integrations/{provider}/disconnect | credentials.manage (people) | switch off and delete stored credentials |
 | POST | /v1/brands/{brandId}/integrations/{provider}/webhook-test | integrations.manage | local self-test of /webhooks/meta (handshake, signatures) |
+| GET | /v1/brands/{brandId}/connectors/{id}/config | brand.read | direct connector (custom_webhook, website_api, smtp, hostinger_email, telegram): non-secret settings, inbound URL |
+| PUT | /v1/brands/{brandId}/connectors/{id}/config | integrations.manage | save settings; a new destination resets a passed test to `configured` |
+| POST | /v1/brands/{brandId}/connectors/{id}/send | approvals.request | `{request: {kind: email\|telegram_message\|website_request, …}}` → 202 approval (`email.send`, `telegram.send`, `website.request`); sandbox: test recipients only |
+| POST | /v1/brands/{brandId}/connectors/custom_webhook/deliver | workflows.run | `{event, data}` → 202 queued signed delivery; dry_run when transport is dry_run; daily limit |
+| POST | /v1/brands/{brandId}/connectors/telegram/webhook | integrations.manage | → 202 approval `telegram.set_webhook` |
+| GET | /v1/brands/{brandId}/connectors/deliveries | brand.read | `?provider=&direction=&limit=` delivery log (masked targets, no bodies or secrets) |
+| POST | /hooks/custom/{brandId} | signature | `X-Mikxx-Timestamp`, `X-Mikxx-Signature: sha256=HMAC(inbound secret, ts + "." + body)`, `X-Mikxx-Delivery`; 5-minute window; replay → duplicate; emits `webhook.received` |
+| POST | /hooks/telegram/{brandId} | secret token | `X-Telegram-Bot-Api-Secret-Token`; emits `telegram.received`; switched off → 200 and dropped |
 | GET | /v1/brands/{brandId}/audit | audit.read | `?action=&limit=` |
 | GET | /v1/brands/{brandId}/analytics/summary | analytics.read | messages, consent, leads, campaigns, ads spend, escalations |
 | GET | /v1/admin/overview | superadmin | per-brand counts, pending approvals, integration matrix |

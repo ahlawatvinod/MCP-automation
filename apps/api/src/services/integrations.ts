@@ -5,6 +5,7 @@ import type { Deps } from "../deps.ts";
 import { policyDenied } from "../errors.ts";
 import { requestApproval, type NewApproval } from "./approvals.ts";
 import { readPlatformSecret } from "./platform-secrets.ts";
+import { DIRECT_PROVIDERS, isDirect, probeDirect, readConfig } from "./direct-connectors.ts";
 import {
   findCredentialByProvider,
   getIntegration,
@@ -20,12 +21,13 @@ import {
  * (a real authenticated call succeeded) → live (approved by two people incl. a superadmin)
  * → live_verified (a real call succeeded while live). A failed test sets `failing`.
  * Test results are recorded exactly as they happened; nothing here fakes success.
- * Probes: Meta providers call GET /me (MetaGateway.whoAmI); anthropic calls models.retrieve.
+ * Probes: Meta providers call GET /me (MetaGateway.whoAmI); anthropic calls models.retrieve;
+ * the direct connectors (services/direct-connectors.ts) ping, verify SMTP or call getMe.
  */
 
-/** The built-in workflow engine replaced n8n (migration 0004), so these four are the integrations. */
+/** Meta and Anthropic (since 0004), plus the direct connectors (0013). */
 export type Integration = IntegrationProvider;
-export const INTEGRATION_PROVIDERS: Integration[] = ["whatsapp", "meta_graph", "meta_marketing", "anthropic"];
+export const INTEGRATION_PROVIDERS: Integration[] = ["whatsapp", "meta_graph", "meta_marketing", "anthropic", ...DIRECT_PROVIDERS];
 
 /** Which integration a stored credential configures. */
 export const CREDENTIAL_TO_INTEGRATION: Partial<Record<Provider, Integration>> = {
@@ -33,6 +35,7 @@ export const CREDENTIAL_TO_INTEGRATION: Partial<Record<Provider, Integration>> =
   meta_app: "meta_graph",
   meta_marketing: "meta_marketing",
   anthropic: "anthropic",
+  ...Object.fromEntries(DIRECT_PROVIDERS.map((d) => [d, d])),
 };
 
 export async function markConfigured(tx: Tx, brandId: string, provider: Provider): Promise<void> {
@@ -93,8 +96,9 @@ async function credentialFor(tx: Tx, deps: Deps, brandId: string, provider: Prov
 }
 
 /** Performs one real authenticated call for the provider. Never throws; returns what happened. */
-async function probe(deps: Deps, provider: Integration, m: Material): Promise<ProbeResult> {
+async function probe(deps: Deps, provider: Integration, m: Material, config: Record<string, unknown> | null): Promise<ProbeResult> {
   if (!m.secret) return { ok: false, detail: { error: "no_credential", message: `No credential stored for ${provider}` } };
+  if (isDirect(provider)) return probeDirect(deps.connectors, provider, m.secret, config, deps.now());
   try {
     switch (provider) {
       case "whatsapp":
@@ -108,6 +112,7 @@ async function probe(deps: Deps, provider: Integration, m: Material): Promise<Pr
         return { ok: true, detail: { call: "anthropic.models.retrieve", model: r.id } };
       }
     }
+    return { ok: false, detail: { error: "no_probe", message: `No test call for ${provider}` } };
   } catch (e) {
     const err = e as Error & { status?: number; code?: string };
     return { ok: false, detail: { error: err.name || "Error", message: redact(err.message, [m.secret]), http_status: err.status ?? null } };
@@ -119,6 +124,7 @@ const PROVIDER_CREDENTIAL: Record<Integration, { provider: Provider; channelKind
   meta_graph: { provider: "meta_app", channelKind: "facebook_page" },
   meta_marketing: { provider: "meta_marketing", channelKind: "ad_account" },
   anthropic: { provider: "anthropic" },
+  ...(Object.fromEntries(DIRECT_PROVIDERS.map((d) => [d, { provider: d }])) as Record<(typeof DIRECT_PROVIDERS)[number], { provider: Provider }>),
 };
 
 /**
@@ -127,9 +133,9 @@ const PROVIDER_CREDENTIAL: Record<Integration, { provider: Provider; channelKind
  */
 export async function testIntegration(deps: Deps, brandId: string, provider: Integration, actor: { kind: string; id: string }): Promise<{ provider: string; ok: boolean; status: string; result: Record<string, unknown> }> {
   const spec = PROVIDER_CREDENTIAL[provider];
-  const material = await deps.db.brand(brandId, async (tx) => {
+  const { material, config } = await deps.db.brand(brandId, async (tx) => {
     const m = await credentialFor(tx, deps, brandId, spec.provider, spec.channelKind);
-    return m;
+    return { material: m, config: isDirect(provider) ? await readConfig(tx, provider) : null };
   });
   // Anthropic uses the same key order as support replies: brand key, then the platform key saved
   // in Setup (vault), then ANTHROPIC_API_KEY.
@@ -139,7 +145,7 @@ export async function testIntegration(deps: Deps, brandId: string, provider: Int
     else if (deps.config.ANTHROPIC_API_KEY) Object.assign(material, { secret: deps.config.ANTHROPIC_API_KEY, environment: "live" as const, source: "platform:ANTHROPIC_API_KEY" });
   }
   const started = Date.now();
-  const r = await probe(deps, provider, material);
+  const r = await probe(deps, provider, material, config);
   const at = deps.now();
   const result = { ok: r.ok, at: at.toISOString(), duration_ms: Date.now() - started, credential_source: material.source, environment: material.environment, ...r.detail };
 

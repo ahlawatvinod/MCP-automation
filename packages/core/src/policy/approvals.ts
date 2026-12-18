@@ -52,6 +52,10 @@ export const ACTION_RULES: Record<string, ActionRule> = {
   "superadmin.grant": { category: "admin_change", risk: "critical", approvals: 1, ttlHours: 24, superadminRequired: true, description: "Make an account a platform superadmin" },
   "meta.subscribe_webhooks": { category: "integration_activation", risk: "medium", approvals: 1, ttlHours: 72, description: "Subscribe a Page to Meta webhook fields (comments, leads)" },
   "whatsapp.test_send": { category: "sensitive_action", risk: "high", approvals: 1, ttlHours: 24, description: "Send one WhatsApp test message to a registered test recipient" },
+  "email.send": { category: "sensitive_action", risk: "high", approvals: 1, ttlHours: 24, description: "Send one email through the brand's SMTP connector (sandbox: test recipients only)" },
+  "telegram.send": { category: "sensitive_action", risk: "high", approvals: 1, ttlHours: 24, description: "Send one Telegram message from the brand's bot (sandbox: test chats only)" },
+  "website.request": { category: "publish", risk: "high", approvals: 1, ttlHours: 72, description: "Make one changing request (POST/PUT/PATCH/DELETE) to the brand's website API" },
+  "telegram.set_webhook": { category: "integration_activation", risk: "medium", approvals: 1, ttlHours: 72, description: "Point the brand's Telegram bot updates at Mikxx (setWebhook)" },
   "ai.settings_update": { category: "admin_change", risk: "medium", approvals: 1, ttlHours: 72, description: "Raise a brand's AI spend: pricier model, higher effort or budget, re-enable AI" },
 };
 

@@ -77,8 +77,12 @@ export const EVENT_NAMES = [
   "integration.test_failed",
   "contact.stage_changed",
   "deploy.completed",
+  "webhook.received",
+  "telegram.received",
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
+/** Events from a brand's own systems: only that brand's custom workflows subscribe to them. */
+export const CUSTOM_ONLY_EVENTS: readonly EventName[] = ["webhook.received", "telegram.received"];
 
 export interface Def {
   id: string;

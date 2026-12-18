@@ -5,6 +5,7 @@ import { loadConfig, type Config } from "./config.ts";
 import { Db } from "./db.ts";
 import type { Deps, JobQueue } from "./deps.ts";
 import { GraphMetaGateway } from "./integrations/meta/gateway.ts";
+import { DirectConnectorGateway } from "./integrations/direct/gateway.ts";
 import { BullJobQueue } from "./queues.ts";
 
 /**
@@ -21,7 +22,8 @@ export function buildProductionDeps(config: Config, opts: { queue?: JobQueue; po
   // Claude client is always built; a brand without any key hands every conversation to a person.
   const ai = new ClaudeSupportAI({ model: config.CLAUDE_MODEL, effort: config.CLAUDE_EFFORT, timeoutMs: config.AI_TIMEOUT_MS });
   const queue = opts.queue ?? new BullJobQueue(config.REDIS_URL);
-  return { config, db, meta, ai, queue, masterKey, now: () => new Date() };
+  const connectors = new DirectConnectorGateway();
+  return { config, db, meta, ai, connectors, queue, masterKey, now: () => new Date() };
 }
 
 /** Installs SIGINT/SIGTERM handlers that run `stop` once, with a hard deadline. */

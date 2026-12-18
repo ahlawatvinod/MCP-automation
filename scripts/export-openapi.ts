@@ -16,7 +16,7 @@ const config = loadConfig({
 } as NodeJS.ProcessEnv);
 const offline = new Proxy({}, { get: () => () => Promise.reject(new Error("offline")) }) as MetaGateway;
 const db = Db.connect(config.DATABASE_URL, 1);
-const app = await buildApp({ deps: { config, db, meta: offline, ai: new UnavailableAI(), queue: new MemoryJobQueue(), masterKey: Buffer.from(config.MIKXX_MASTER_KEY, "base64"), now: () => new Date() } });
+const app = await buildApp({ deps: { config, db, meta: offline, ai: new UnavailableAI(), connectors: offline as never, queue: new MemoryJobQueue(), masterKey: Buffer.from(config.MIKXX_MASTER_KEY, "base64"), now: () => new Date() } });
 await app.ready();
 const spec = app.swagger() as { paths?: Record<string, unknown> };
 writeFileSync(new URL("../docs/openapi.json", import.meta.url), JSON.stringify(spec, null, 2) + "\n");

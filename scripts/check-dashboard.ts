@@ -176,6 +176,25 @@ try {
   await settled(page);
   if ((await page.locator(`text=${cw.rows[0]?.id}`).count()) === 0) failures.push(`${current}: custom workflow missing from the dashboard`);
 
+  // Direct connector settings: save SMTP settings from the Integrations page (no secret, no call).
+  current = "/integrations (SMTP settings)";
+  await page.goto(base + "/integrations");
+  await settled(page);
+  await page.locator(".card", { has: page.getByText("SMTP email", { exact: true }) }).getByRole("button", { name: "Settings" }).click();
+  const drawer = page.locator(".drawer");
+  await drawer.getByLabel("SMTP host").fill("mail.example.com");
+  await drawer.getByLabel("Port").fill("587");
+  await drawer.getByLabel("Security").selectOption("starttls");
+  await drawer.getByLabel("Username").fill("ops@example.com");
+  await drawer.getByLabel("Sender address").fill("ops@example.com");
+  await drawer.getByLabel("Test recipients (comma separated)").fill("qa@example.com");
+  await drawer.getByRole("button", { name: /^save$/i }).click();
+  await page.waitForTimeout(800);
+  const smtp = await h.owner.query("SELECT config FROM integrations WHERE brand_id = $1 AND provider = 'smtp'", [brandId]);
+  if (smtp.rows[0]?.config?.host !== "mail.example.com" || smtp.rows[0]?.config?.test_recipients?.[0] !== "qa@example.com") failures.push(`${current}: settings not saved (${JSON.stringify(smtp.rows[0]?.config ?? null)})`);
+  await page.screenshot({ path: join(shots, "integrations-smtp-settings.png") });
+  await page.keyboard.press("Escape");
+
   // The one write a person does most from the dashboard here: run an enabled workflow.
   if (process.env.DEBUG_CHECK) console.log("step", 'The one write a person');
   current = "/workflows (run now)";
@@ -202,4 +221,4 @@ if (failures.length) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
-console.log(`dashboard: ${PAGES.length} pages + night mode + ${MOBILE.length} phone pages rendered against the real API with no errors; builder created, enabled and ran a custom workflow; Run now queued a catalog run. Screenshots: reports/screens/`);
+console.log(`dashboard: ${PAGES.length} pages + night mode + ${MOBILE.length} phone pages rendered against the real API with no errors; builder created, enabled and ran a custom workflow; Run now queued a catalog run; SMTP settings saved from the Integrations page. Screenshots: reports/screens/`);

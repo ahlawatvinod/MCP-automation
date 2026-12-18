@@ -6,6 +6,7 @@ import {
   type ApiPort,
   cronMatches,
   dueWorkflows,
+  CUSTOM_ONLY_EVENTS,
   EVENT_NAMES,
   type HttpMethod,
   parseCron,
@@ -286,7 +287,7 @@ describe("schedule and events", () => {
     expect(due).toEqual(["MX-001", "MX-005"]);
     expect(workflowsForEvent("message.inbound")).toEqual(expect.arrayContaining(["MX-029", "MX-050"]));
     expect(workflowsForEvent("no.such.event")).toEqual([]);
-    for (const e of EVENT_NAMES) expect(workflowsForEvent(e).length, e).toBeGreaterThan(0);
+    for (const e of EVENT_NAMES) if (!CUSTOM_ONLY_EVENTS.includes(e)) expect(workflowsForEvent(e).length, e).toBeGreaterThan(0);
     expect(triggerOf("MX-061")).toEqual({ type: "event", detail: "campaign.completed" });
     expect(triggerOf("MX-999")).toBeUndefined();
   });

@@ -43,9 +43,11 @@ describe("integration center", () => {
         expect(i.capabilities, i.key).toEqual([]);
       }
     }
-    for (const k of ["gmail", "google_calendar", "google_drive", "google_sheets", "smtp", "hostinger_email", "telegram", "linkedin", "youtube", "google_ads", "google_analytics", "razorpay", "stripe", "google_maps", "sms", "crm_api", "website_api", "custom_webhook"]) {
+    for (const k of ["gmail", "google_calendar", "google_drive", "google_sheets", "linkedin", "youtube", "google_ads", "google_analytics", "razorpay", "stripe", "google_maps", "sms", "crm_api"]) {
       expect(item(c, k)?.status, k).toBe("pending");
     }
+    // Built (0013) but no credential: not configured, never connected.
+    for (const k of ["smtp", "hostinger_email", "telegram", "website_api", "custom_webhook"]) expect(item(c, k)?.status, k).toBe("not_configured");
     // Dependent workflows come from the catalog.
     expect(item(c, "whatsapp").dependent_workflows.length).toBeGreaterThan(10);
     expect(item(c, "whatsapp").webhooks).toMatchObject({ callback_url: expect.stringMatching(/\/webhooks\/meta$/), verify_token_configured: true, signature_secret_configured: true });

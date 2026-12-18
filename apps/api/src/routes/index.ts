@@ -22,6 +22,7 @@ import workflows from "./workflows.ts";
 import customWorkflows from "./custom-workflows.ts";
 import integrationCenter from "./integration-center.ts";
 import whatsapp from "./whatsapp.ts";
+import directConnectors from "./direct-connectors.ts";
 
 export const ROUTES: ((app: FastifyInstance) => Promise<void>)[] = [
   health, auth, brands, approvals, contacts, conversations, kb, templates, webhooks,
@@ -34,3 +35,4 @@ ROUTES.push(whatsapp);
 ROUTES.push(ai);
 ROUTES.push(customWorkflows);
 ROUTES.push(integrationCenter);
+ROUTES.push(directConnectors);

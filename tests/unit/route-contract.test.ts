@@ -23,7 +23,7 @@ beforeAll(async () => {
   const config = loadConfig({ NODE_ENV: "test", DATABASE_URL: "postgres://unused@localhost:1/unused", JWT_SECRET: randomBytes(24).toString("hex"), MIKXX_MASTER_KEY: randomBytes(32).toString("base64") } as NodeJS.ProcessEnv);
   db = Db.connect(config.DATABASE_URL, 1);
   const offline = new Proxy({}, { get: () => () => Promise.reject(new Error("offline")) }) as MetaGateway;
-  app = await buildApp({ deps: { config, db, meta: offline, ai: new UnavailableAI(), queue: new MemoryJobQueue(), masterKey: randomBytes(32), now: () => new Date() } });
+  app = await buildApp({ deps: { config, db, meta: offline, ai: new UnavailableAI(), connectors: offline as never, queue: new MemoryJobQueue(), masterKey: randomBytes(32), now: () => new Date() } });
   await app.ready();
   const spec = app.swagger() as { paths: Record<string, Record<string, unknown>> };
   for (const [path, ops] of Object.entries(spec.paths)) for (const m of Object.keys(ops)) routes.add(norm(m, path));

@@ -63,6 +63,10 @@ export const API = {
   socialList: { method: "GET", path: `${B}/social/posts` },
   socialCreate: { method: "POST", path: `${B}/social/posts` },
   socialRequestPublish: { method: "POST", path: `${B}/social/posts/{id}/request-publish` },
+  // Direct connectors: {id} is the connector key (smtp, hostinger_email, telegram, website_api).
+  connectorSend: { method: "POST", path: `${B}/connectors/{id}/send` },
+  webhookDeliver: { method: "POST", path: `${B}/connectors/custom_webhook/deliver` },
+  connectorDeliveries: { method: "GET", path: `${B}/connectors/deliveries` },
   adsBudgetGet: { method: "GET", path: `${B}/ads/budget` },
   adsList: { method: "GET", path: `${B}/ads/campaigns` },
   adsCreate: { method: "POST", path: `${B}/ads/campaigns` },

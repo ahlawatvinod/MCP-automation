@@ -68,7 +68,7 @@ describe("audit, analytics, admin overview", () => {
     const r = await h.app.inject({ method: "GET", url: "/v1/admin/overview", headers: bearer(s.root.token) });
     expect(r.statusCode).toBe(200);
     expect(r.json().brands.map((b: { slug: string }) => b.slug)).toEqual(["alpha", "beta"]);
-    expect(Object.keys(r.json().integration_matrix[s.a]).sort()).toEqual(["anthropic", "meta_graph", "meta_marketing", "whatsapp"]);
+    expect(Object.keys(r.json().integration_matrix[s.a]).sort()).toEqual(["anthropic", "custom_webhook", "hostinger_email", "meta_graph", "meta_marketing", "smtp", "telegram", "website_api", "whatsapp"]);
     expect(r.json().platform).toMatchObject({ live_mode: false, outbound_paused: false });
   });
 });
