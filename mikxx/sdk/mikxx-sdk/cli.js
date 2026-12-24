@@ -53,8 +53,11 @@ export async function main(argv, cwd = process.cwd()) {
     return 0;
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-    main(process.argv.slice(2)).then((code) => process.exit(code), (e) => {
+    // exitCode, not exit(): exit() can cut off output still being written to a pipe.
+    main(process.argv.slice(2)).then((code) => {
+        process.exitCode = code;
+    }, (e) => {
         console.error(`mikxx: ${e instanceof Error ? e.message : String(e)}`);
-        process.exit(1);
+        process.exitCode = 1;
     });
 }
