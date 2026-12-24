@@ -44,6 +44,7 @@ Work on these items is built and waiting; nothing below was guessed or activated
 | 33 | Sheet rows and Drive files from workflows need no per-call approval (written to the brand's own Google account after a passed test); email, calendar, SMS, LinkedIn and payment links do | kept; daily limits 1,000 rows / 100 files | `apps/api/src/services/direct-connectors.ts` |
 | 34 | LinkedIn API version header and Google/LinkedIn endpoint details: written from the providers' published docs, which this build environment cannot reach; check `LINKEDIN_API_VERSION` (default `202611`) is still supported before the first live post | default kept | `apps/api/src/config.ts` |
 | 35 | Payment link limits: Razorpay 10,000 INR, Stripe 1,000 in the account currency per link by default | kept; change in Settings → Max amount | connector settings |
+| 36 | Register the MCP Automation Platform in the MIKXX Control Centre and set its four values (`MIKXX_CONNECT_URL`, `MIKXX_PROJECT_ID`, `MIKXX_CONNECT_KEY_ID`, `MIKXX_CONNECT_SECRET`) in the server environment (pending, owner) | `npm run mikxx:sync` collects and sends nothing | docs/MIKXX_SDK.md |
 
 ## Credentials needed for live verification (none are available in this build environment)
 

@@ -1,0 +1,6 @@
+{
+  "name": "mikxx-sdk-vendored",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module"
+}
