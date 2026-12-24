@@ -83,7 +83,8 @@ export function planSync(current, state, now, fullEveryMs = 24 * 60 * 60 * 1000)
     const hashes = {};
     for (const m of current.modules) {
         const { features, ...head } = m;
-        hashes[moduleKey(m.moduleId)] = fingerprint(head);
+        // Re-verifying stamps a new verifiedAt each run; that alone isn't a change (the daily full report refreshes it).
+        hashes[moduleKey(m.moduleId)] = fingerprint({ ...head, integration: { ...head.integration, verifiedAt: head.integration.verifiedAt ? "set" : null } });
         for (const f of features)
             hashes[keyOf(m.moduleId, f.featureId)] = fingerprint(f);
     }
