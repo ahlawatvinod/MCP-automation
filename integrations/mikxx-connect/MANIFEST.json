@@ -1,0 +1,11 @@
+{
+  "name": "mikxx-connect",
+  "version": "2.0.0",
+  "source": "riyanshahlawat/mikxx.com packages/mikxx-connect",
+  "files": {
+    "index.ts": "a70bb1d7fff283aa86d1c8d8b4c5a4f72c7f50090473db6cfb710aaabb6d95b5",
+    "progress.ts": "6053c1fe1e964fe25aac98a9f5d56c6260abc9ad1b1e0d136fdc8a5ac4d326b1",
+    "file-queue.ts": "864feabd6c9c9f1b55f6af4dfec4e53cf604f2bec13eab308829d4ff0960f26f",
+    "cli.ts": "0990a7e42f006e7c09bee568d682e460f97ca432266d61b18ef0a6da2a4e3adf"
+  }
+}

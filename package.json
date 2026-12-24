@@ -32,7 +32,8 @@
     "docs:api": "tsx scripts/export-openapi.ts",
     "docs:mcp": "tsx scripts/export-mcp-docs.ts",
     "check": "tsx scripts/run-checks.ts",
-    "check:dashboard": "tsx scripts/check-dashboard.ts"
+    "check:dashboard": "tsx scripts/check-dashboard.ts",
+    "mikxx:sync": "node scripts/mikxx/sync.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

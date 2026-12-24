@@ -12,3 +12,6 @@ reports/tmp/
 backups/
 .env.production
 .env.staging
+
+# MIKXX sync state and offline queue
+.mikxx/
